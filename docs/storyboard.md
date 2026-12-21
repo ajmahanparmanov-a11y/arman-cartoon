@@ -26,7 +26,12 @@
 npm install
 python3 -m pip install numpy scipy
 python3 scripts/make_audio.py           # музыка и эффекты → public/audio/soundtrack.wav
-npx remotion render ZombieReel out/zombie-reel.mp4 --codec=h264 --crf=18 --pixel-format=yuv420p --audio-codec=aac
+npx remotion render ZombieReel out/zombie-reel-raw.mp4 --codec=h264 --crf=17 --audio-codec=aac --audio-bitrate=192k
+# стандартный yuv420p (limited range) + быстрый старт для загрузки в соцсети
+ffmpeg -i out/zombie-reel-raw.mp4 -vf "scale=in_range=full:out_range=limited,format=yuv420p" \
+  -c:v libx264 -preset slow -crf 19 -color_range tv -c:a copy -movflags +faststart out/zombie-reel.mp4
 ```
+
+Готовый ролик лежит в `renders/zombie-reel.mp4`.
 
 Предпросмотр: `npm run dev`. Тексты правил, цвета и звуковые события — в `src/reel/timeline.json` (его читают и анимация, и генератор звука).
