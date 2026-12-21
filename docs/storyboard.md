@@ -34,7 +34,7 @@ python3 scripts/make_audio.py           # музыка и эффекты → pub
 npx remotion render ZombieReel out/zombie-reel-raw.mp4 --codec=h264 --crf=17 --audio-codec=aac --audio-bitrate=192k
 # стандартный yuv420p (limited range) + быстрый старт для загрузки в соцсети
 ffmpeg -i out/zombie-reel-raw.mp4 -vf "scale=in_range=full:out_range=limited,format=yuv420p" \
-  -c:v libx264 -preset slow -crf 19 -color_range tv -c:a copy -movflags +faststart out/zombie-reel.mp4
+  -c:v libx264 -preset slow -crf 19 -color_range tv -af volume=-0.8dB -c:a aac -b:a 192k -movflags +faststart out/zombie-reel.mp4
 ```
 
 Готовый ролик лежит в `renders/zombie-reel.mp4`.
