@@ -3,18 +3,19 @@ import { AbsoluteFill, Audio, continueRender, delayRender, staticFile, useCurren
 import { camRot, camShake, camVX, camX, camY, camZoom } from "./camera";
 import { Figure, GlowDefs } from "./Characters";
 import { fontsReady } from "./fonts";
-import { FPS, GROUND, N_RULES, clamp, sceneStart, stationX } from "./math";
+import { Bolt, GlitchFace, HorrorDefs, Interlude, Static, flashAt } from "./Horror";
+import { FPS, GROUND, N_RULES, clamp, easeIn, inv, lerp, mix, sceneStart, stationX, worldTime } from "./math";
 import { Darkness, MapOverlay, Lonely, SunTrail, Vignette, darkAt } from "./Overlays";
-import { Actor, friendAt, heroAt, localOf, manholeZombie, station, stationsInView } from "./scenes";
+import { Actor, friendAt, heroAt, localOf, manholeZombie, phantomAt, station, stationsInView } from "./scenes";
 import { TextLayer } from "./TextLayer";
 import { worldTint } from "./tod";
-import { Cam, FarCity, Foreground, Haze, LayerFilter, MidCity, Sky, Street, layerTransform } from "./World";
+import { Cam, CityEyes, FarCity, Foreground, Haze, LayerFilter, MidCity, Sky, Street, layerTransform } from "./World";
 
 const BLUR = 0.3;
 
 export const Reel: React.FC<{ withAudio?: boolean }> = ({ withAudio = true }) => {
   const frame = useCurrentFrame();
-  const t = frame / FPS;
+  const { tw: t, ins } = worldTime(frame / FPS);
   const [handle] = useState(() => delayRender("fonts"));
   useEffect(() => {
     fontsReady.then(() => continueRender(handle)).catch((e) => {
@@ -23,6 +24,19 @@ export const Reel: React.FC<{ withAudio?: boolean }> = ({ withAudio = true }) =>
     });
   }, [handle]);
 
+  const audio = withAudio ? <Audio src={staticFile("audio/soundtrack.wav")} /> : null;
+  if (ins) {
+    return (
+      <AbsoluteFill style={{ backgroundColor: "#000" }}>
+        {audio}
+        <Interlude id={ins.id} L={ins.L} frame={frame} />
+      </AbsoluteFill>
+    );
+  }
+
+  // lightning flashes inside the world (intro + rule 8)
+  const LIGHTNING = [1.55, sceneStart(8) + 2.6];
+  const flash = flashAt(t, LIGHTNING);
   const [shx, shy] = camShake(t);
   const c: Cam = {
     x: camX(t),
@@ -33,7 +47,7 @@ export const Reel: React.FC<{ withAudio?: boolean }> = ({ withAudio = true }) =>
     shy,
     vx: camVX(t),
     t,
-    tint: worldTint(t),
+    tint: mix(worldTint(t), "#e8eeff", clamp(flash) * 0.85),
   };
   const vy = camY(t + 0.5 / FPS) - camY(t - 0.5 / FPS);
   const mb = (p: number, py: number) => ({ x: Math.min(70, Math.abs(c.vx * p * c.zoom) * BLUR), y: Math.min(40, Math.abs(vy * py) * BLUR) });
@@ -83,12 +97,46 @@ export const Reel: React.FC<{ withAudio?: boolean }> = ({ withAudio = true }) =>
   const showLonely = t > sceneStart(5) && t < sceneStart(6);
   const heroScreenX = (hero.x - c.x) * c.zoom + 540;
 
+  // rule 6: long sunset shadows — and one shadow that belongs to nobody
+  const L6 = t - sceneStart(6);
+  let shadows: React.ReactNode = null;
+  if (L6 > 0 && L6 < 6.2) {
+    const k = lerp(0.35, -1.1, inv(0.4, 5.6, L6));
+    const d = lerp(-0.5, -0.78, inv(0.4, 5.6, L6));
+    const op = inv(0.3, 0.9, L6) * (1 - inv(5.6, 6.0, L6));
+    const ph = phantomAt(t);
+    const cast = (a: Actor, eyes: boolean) => {
+      const m = `translate(${a.x} ${GROUND}) matrix(1 0 ${k} ${d} 0 0) translate(${-a.x} ${-GROUND})`;
+      return (
+        <g key={`sh-${a.key}`} transform={m}>
+          <g filter="url(#sil)">
+            <Figure {...a} key={undefined} shadow={false} />
+          </g>
+          {eyes && <Figure {...a} key={undefined} emissiveOnly />}
+        </g>
+      );
+    };
+    shadows = (
+      <g opacity={op}>
+        {survivors.map((a) => cast(a, false))}
+        {ph && <g opacity={ph.opacity}>{cast(ph.actor, true)}</g>}
+      </g>
+    );
+  }
+
+  // outro: final jump scare
+  const Lo = t - sceneStart(N_RULES + 1);
+  const scare = inv(7.42, 7.9, Lo);
+
   return (
     <AbsoluteFill style={{ backgroundColor: "#000" }}>
+      {audio}
       <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
         <GlowDefs />
+        <HorrorDefs seed={frame % 97} />
         <defs>
           <LayerFilter id="f-far" tint={c.tint} blurX={sFar.x} blurY={sFar.y} dof={1.6} />
+          <LayerFilter id="f-farE" blurX={sFar.x} blurY={sFar.y} dof={0.8} />
           <LayerFilter id="f-mid" tint={c.tint} blurX={sMid.x} blurY={sMid.y} dof={0.6} />
           <LayerFilter id="f-midE" blurX={sMid.x} blurY={sMid.y} dof={0.6} />
           <LayerFilter id="f-street" tint={c.tint} blurX={sStreet.x} blurY={sStreet.y} />
@@ -104,9 +152,16 @@ export const Reel: React.FC<{ withAudio?: boolean }> = ({ withAudio = true }) =>
 
         <Sky t={t} camY={c.y} />
         <SunTrail t={t} />
+        <Bolt x={760} y={-60} len={1250} seed={7} opacity={t > 1.5 && t < 1.85 ? clamp(flash * 1.4) : 0} />
+        <Bolt x={260} y={-60} len={1150} seed={11} opacity={Math.abs(t - LIGHTNING[1] - 0.12) < 0.2 ? clamp(flash * 1.4) : 0} />
         <g filter="url(#f-far)">
           <g transform={layerTransform(c, 0.12, 0.35)}>
             <FarCity c={c} />
+          </g>
+        </g>
+        <g filter="url(#f-farE)">
+          <g transform={layerTransform(c, 0.12, 0.35)}>
+            <CityEyes c={c} />
           </g>
         </g>
         <Haze t={t} camY={c.y} />
@@ -124,6 +179,7 @@ export const Reel: React.FC<{ withAudio?: boolean }> = ({ withAudio = true }) =>
           <g transform={T1}>
             <Street c={c} />
             {back}
+            {shadows}
             {actors.map((a) => (
               <Figure {...a} key={a.key} />
             ))}
@@ -150,7 +206,7 @@ export const Reel: React.FC<{ withAudio?: boolean }> = ({ withAudio = true }) =>
           </g>
         </g>
 
-        <Darkness amount={darkAt(t)} />
+        <Darkness amount={darkAt(t) * (1 - clamp(flash))} />
         <g filter="url(#f-emis)">
           <g transform={T1}>
             {emissive}
@@ -163,9 +219,17 @@ export const Reel: React.FC<{ withAudio?: boolean }> = ({ withAudio = true }) =>
         {showLonely && <Lonely L={t - sceneStart(5)} heroScreenX={clamp(heroScreenX, 0, 1080)} />}
         {showMap && <MapOverlay L={t - sceneStart(4)} />}
         <Vignette />
+        <rect x={0} y={0} width={1080} height={1920} fill="#eef2ff" opacity={clamp(flash) * 0.3} />
       </svg>
       <TextLayer t={t} />
-      {withAudio && <Audio src={staticFile("audio/soundtrack.wav")} />}
+      {Lo > 7.2 && (
+        <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
+          <HorrorDefs seed={frame % 97} />
+          <Static amount={inv(7.2, 7.42, Lo) * 0.8 * (1 - scare * 0.6)} />
+          {scare > 0 && <GlitchFace open={0.5 + scare * 0.5} t={Lo} split={20 + scare * 40} s={lerp(0.6, 2.1, easeIn(scare))} y={lerp(980, 1080, scare)} />}
+          {Lo > 7.9 && <rect x={0} y={0} width={1080} height={1920} fill="#000" />}
+        </svg>
+      )}
     </AbsoluteFill>
   );
 };

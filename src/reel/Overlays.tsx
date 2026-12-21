@@ -1,6 +1,7 @@
 import React from "react";
 import { INK } from "./Characters";
 import { clamp, easeInOut, easeOutBack, inv, lerp, rand, sceneStart, spring } from "./math";
+import { lampOff } from "./scenes";
 import { sun } from "./tod";
 
 type P = [number, number];
@@ -44,6 +45,7 @@ export const MapOverlay: React.FC<{ L: number }> = ({ L }) => {
   const cross = spring(L, 2.2, 3, 0.35);
   const route = easeInOut(inv(2.6, 4.3, L));
   const [mx, my] = pointAt(ROUTE, route * ROUTE_LEN);
+  const spread = easeInOut(inv(3.5, 4.9, L));
   return (
     <g transform={`translate(540 1235) rotate(${-3 + (1 - clamp(open)) * 8}) scale(${sx} ${sy})`}>
       <defs>
@@ -73,9 +75,16 @@ export const MapOverlay: React.FC<{ L: number }> = ({ L }) => {
       {Array.from({ length: 9 }).map((_, i) => (
         <rect key={i} x={-150 + (i % 3) * 100 + rand(i) * 20} y={-100 + Math.floor(i / 3) * 90 + rand(i * 2) * 15} width={56} height={44} fill="#8a857c" stroke={INK} strokeWidth={3} />
       ))}
-      {ZDOTS.map(([x, y], i) => (
-        <circle key={i} cx={x + Math.sin(L * 3 + i) * 6} cy={y + Math.cos(L * 2.6 + i) * 6} r={10 + 3 * Math.sin(L * 6 + i)} fill="#ff2a2a" stroke={INK} strokeWidth={3} />
-      ))}
+      {/* infection spreads beyond the city and chases the route */}
+      <circle cx={10} cy={10} r={180 + spread * 260} fill="#ff2a2a" opacity={0.12 * spread} />
+      {ZDOTS.map(([x, y], i) => {
+        const k = 1 + spread * (0.8 + rand(i * 9) * 1.4);
+        return <circle key={i} cx={x * k + Math.sin(L * 3 + i) * 6} cy={y * k + Math.cos(L * 2.6 + i) * 6} r={10 + 3 * Math.sin(L * 6 + i)} fill="#ff2a2a" stroke={INK} strokeWidth={3} />;
+      })}
+      {spread > 0 &&
+        [-80, -10, 70].map((dx, k) => (
+          <rect key={k} x={dx - 9} y={20} width={18} height={30 + spread * (140 + k * 60)} rx={9} fill="#b0101a" opacity={0.9} />
+        ))}
       <g transform="translate(0 -6)">
         <rect x={-120} y={-44} width={240} height={70} rx={14} fill="#1d1a26" />
         <text x={0} y={8} textAnchor="middle" fontFamily="Rubik" fontWeight={900} fontSize={48} fill="#ff4d4d">
@@ -174,5 +183,7 @@ export const Flash: React.FC<{ amount: number; color?: string }> = ({ amount, co
 export const darkAt = (t: number) => {
   const L8 = t - sceneStart(8);
   const d8 = L8 > 1.5 && L8 < 6.4 ? 0.2 * clamp((L8 - 1.5) * 6) * (1 - inv(5.55, 6.15, L8)) : 0;
-  return d8;
+  const L9 = t - sceneStart(9);
+  const d9 = L9 > 3 && L9 < 3.7 ? lampOff(L9) * 0.55 : 0;
+  return d8 + d9;
 };

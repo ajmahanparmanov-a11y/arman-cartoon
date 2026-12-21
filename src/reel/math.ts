@@ -10,8 +10,31 @@ export const OUTRO = TL.outroSec;
 export const GAP = TL.stationGap;
 export const RULES = TL.rules;
 export const N_RULES = RULES.length;
+/** Length of the world timeline (rules + intro + outro, without interludes). */
 export const TOTAL_SEC = INTRO + N_RULES * RULE + OUTRO;
-export const TOTAL_FRAMES = Math.round(TOTAL_SEC * FPS);
+
+export type InsertId = "broadcast" | "horde" | "lightning";
+/** Horror interludes cut into the whip pan after a rule. World time is frozen while they play. */
+export const INSERTS = TL.inserts.map((ins, k) => {
+  const at = INTRO + ins.afterRule * RULE;
+  const before = TL.inserts.slice(0, k).reduce((a, b) => a + b.sec, 0);
+  return { id: ins.id as InsertId, at, dur: ins.sec, realStart: at + before };
+});
+export const REAL_TOTAL = TOTAL_SEC + INSERTS.reduce((a, b) => a + b.dur, 0);
+export const TOTAL_FRAMES = Math.round(REAL_TOTAL * FPS);
+
+/** Map real (video) time to world time; reports the interlude if one is playing. */
+export const worldTime = (tr: number): { tw: number; ins: { id: InsertId; L: number; dur: number } | null } => {
+  let shift = 0;
+  for (const ins of INSERTS) {
+    if (tr < ins.realStart) break;
+    if (tr < ins.realStart + ins.dur) return { tw: ins.at, ins: { id: ins.id, L: tr - ins.realStart, dur: ins.dur } };
+    shift += ins.dur;
+  }
+  return { tw: tr - shift, ins: null };
+};
+/** Real time of a world-time instant. */
+export const realTime = (tw: number) => tw + INSERTS.filter((i) => tw >= i.at).reduce((a, b) => a + b.dur, 0);
 /** Screen y of the ground line (feet) at zoom 1. */
 export const GROUND = 1560;
 /** Pivot of the camera (zoom/rotation centre) on screen. */

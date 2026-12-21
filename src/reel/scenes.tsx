@@ -1,5 +1,6 @@
 import React from "react";
-import { FigureProps, INK, Pose, gait, shamble } from "./Characters";
+import { Figure, FigureProps, INK, Pose, gait, shamble } from "./Characters";
+import { flashAt } from "./Horror";
 import { camX } from "./camera";
 import {
   GROUND as G,
@@ -49,6 +50,7 @@ export type StationOut = {
 };
 
 const SIDE = 1492; // sidewalk depth (background actors)
+const GROUND_Y = G;
 const walkPose = (x: number, amp = 1, stride = 230): Pose => gait((x / stride) * Math.PI * 2, amp);
 const arc = (k: number, x0: number, y0: number, x1: number, y1: number, h: number): [number, number] => [
   lerp(x0, x1, k),
@@ -127,12 +129,22 @@ const heroLocal = (i: number, L: number, t: number): Body => {
         const bend = Math.sin(inv(3.1, 3.6, L) * Math.PI);
         return { ...base, x, y: G, pose: { ...(k < 1 ? walkPose(x) : {}), lean: 28 * bend, armF: [40 + 40 * bend, 20], pack: L >= 3.4, mouth: "smile", blink } };
       }
-      const thumbs = spring(L, 4.4, 2.5, 0.4);
+      const thumbs = spring(L, 4.4, 2.5, 0.4) * (1 - inv(4.95, 5.1, L));
+      const glance = L > 5.0;
       return {
         ...base,
         x: X - 10,
         y: G,
-        pose: { pack: true, armF: [lerp(6, 75, thumbs), lerp(10, 95, thumbs)], mouth: L > 4.4 ? "grin" : "smile", brows: "up", blink, squash: 1 + 0.04 * wobble(L, 3.45, 3, 5) },
+        facing: glance ? -1 : 1,
+        pose: {
+          pack: true,
+          armF: [lerp(6, 75, thumbs), lerp(10, 95, thumbs)],
+          mouth: glance ? "o" : L > 4.4 ? "grin" : "smile",
+          brows: glance ? "worried" : "up",
+          look: glance ? 1 : 0.6,
+          blink: glance ? 0 : blink,
+          squash: 1 + 0.04 * wobble(L, 3.45, 3, 5),
+        },
       };
     }
     case 3: {
@@ -199,7 +211,8 @@ const heroLocal = (i: number, L: number, t: number): Body => {
     }
     case 6: {
       const x = lerp(X - 260, X + 470, inv(0.25, 5.65, L));
-      return { ...base, x, y: G, pose: { ...walkPose(x, 1, 210), pack, look: 0.6, lookY: -0.4, mouth: "smile", blink } };
+      const back6 = L > 4.3 && L < 5.1;
+      return { ...base, x, y: G, pose: { ...walkPose(x, 1, 210), pack, look: back6 ? -1 : 0.6, lookY: back6 ? 0 : -0.4, mouth: back6 ? "o" : "smile", brows: back6 ? "worried" : "normal", blink } };
     }
     case 7: {
       if (L < 0.6) {
@@ -343,7 +356,8 @@ const friendLocal = (id: FriendId, i: number, L: number, t: number): Body => {
     }
     case 6: {
       const x = lerp(X - 450 - off * 170, X + 280 - off * 170, inv(0.25, 5.65, L));
-      return { ...base, x, y: G, pose: { ...walkPose(x + off * 70, 1, 210), look: 0.6, lookY: -0.3, mouth: "smile", blink } };
+      const back6 = L > 4.4 + off * 0.1 && L < 5.1;
+      return { ...base, x, y: G, pose: { ...walkPose(x + off * 70, 1, 210), look: back6 ? -1 : 0.6, lookY: back6 ? 0 : -0.3, mouth: back6 ? "o" : "smile", brows: back6 ? "worried" : "normal", blink } };
     }
     case 7: {
       const x = X + 260 + off * 140;
@@ -630,7 +644,41 @@ export const station = (i: number, t: number): StationOut => {
             </g>,
           );
       });
-      if (L > 4.4) {
+      {
+        // dark doorway behind the hero: eyes open, a hand reaches out... and snaps back when he turns
+        const dx = X - 470;
+        const dy = SIDE + 6;
+        const eyes = inv(3.5, 3.8, L) * (1 - inv(5.0, 5.08, L));
+        const reach = easeInOut(inv(3.9, 4.9, L)) * (1 - easeOut(inv(5.0, 5.12, L)));
+        out.back.push(
+          <g key="door">
+            <rect x={dx - 90} y={dy - 300} width={180} height={300} fill="#6b5a4a" stroke={INK} strokeWidth={6} />
+            <rect x={dx - 68} y={dy - 280} width={136} height={280} fill="#07050a" />
+            <path d={`M${dx - 68} ${dy - 280} L${dx + 68} ${dy - 280} L${dx + 40} ${dy - 250} L${dx - 50} ${dy - 260} Z`} fill="#1a1420" />
+            <g transform={`translate(${dx + 40} ${dy - 150})`}>
+              <rect x={0} y={-16} width={40 + reach * 200} height={32} rx={16} fill="#7fae5a" stroke={INK} strokeWidth={5} />
+              <g transform={`translate(${40 + reach * 200} 0)`}>
+                <circle r={22} fill="#7fae5a" stroke={INK} strokeWidth={5} />
+                {[-14, -4, 6, 16].map((fy, k) => (
+                  <path key={k} d={`M10 ${fy} q 24 ${-4 + k * 2} ${34 + reach * 8} ${6 + k * 3}`} stroke={INK} strokeWidth={13} strokeLinecap="round" fill="none" />
+                ))}
+                {[-14, -4, 6, 16].map((fy, k) => (
+                  <path key={`i${k}`} d={`M10 ${fy} q 24 ${-4 + k * 2} ${34 + reach * 8} ${6 + k * 3}`} stroke="#7fae5a" strokeWidth={6} strokeLinecap="round" fill="none" />
+                ))}
+              </g>
+            </g>
+          </g>,
+        );
+        if (eyes > 0.01)
+          out.emissive.push(
+            <g key="doore" opacity={eyes}>
+              <circle cx={dx - 8} cy={dy - 200} r={30} fill="#ff2a1a" opacity={0.2} />
+              <ellipse cx={dx - 18} cy={dy - 200} rx={8} ry={6} fill="#ff3a2a" />
+              <ellipse cx={dx + 4} cy={dy - 198} rx={6} ry={5} fill="#ff3a2a" />
+            </g>,
+          );
+      }
+      if (L > 4.4 && L < 5.0) {
         const p = clamp((L - 4.4) / 0.6);
         const h = heroAt(t);
         out.front.push(
@@ -740,6 +788,12 @@ export const station = (i: number, t: number): StationOut => {
       const reach = (z: number, lim: number, k: number): Pose =>
         z >= lim - 1 ? { ...shamble(L * 3 + k, 0.3), armF: [150 + Math.sin(L * 7 + k) * 15, 10], armB: [140 + Math.sin(L * 6 + k) * 15, 10], headTilt: -18 } : shamble((z / 200) * Math.PI * 2 + k);
       out.actors.push(zombie("z7a", za, G + 10, 1, 1, reach(za, X - 70, 0), "zombieB", t));
+      [0, 1, 2, 3, 4].forEach((k) => {
+        const lim = X - 260 - k * 120 + (k % 2) * 40;
+        const zx = Math.min(lim, X - 900 - k * 150 + Math.max(0, L - 2.6 - k * 0.25) * 170);
+        const depth = SIDE + 10 + (k % 3) * 18;
+        out.actors.push(zombie(`z7x${k}`, zx, depth, 0.78 + (k % 3) * 0.05, 1, reach(zx, lim, k + 3), (["zombieA", "zombieC", "zombieB"] as const)[k % 3], t));
+      });
       out.actors.push(zombie("z7b", zb, G - 20, 0.94, 1, reach(zb, X - 180, 2), "zombieA", t));
       break;
     }
@@ -765,6 +819,14 @@ export const station = (i: number, t: number): StationOut => {
         const p = sniff ? { ...shamble(0, 0), headTilt: -10 + Math.sin(L * 14) * 8, armF: [70, 10] as [number, number], armB: [60, 10] as [number, number] } : shamble((x / 200) * Math.PI * 2 + k);
         out.actors.push(zombie(`z8${k}`, x, SIDE - k * 8, 0.82 - k * 0.03, -1, p, (["zombieA", "zombieB", "zombieC"] as const)[k], t));
       });
+      const fl = flashAt(L, [2.6]);
+      if (fl > 0.12) {
+        [-520, -380, 330, 470, 610].forEach((dx, k) => {
+          out.actors.push(
+            zombie(`z8f${k}`, X + dx, SIDE - 30 + (k % 2) * 14, 0.74, dx < 0 ? 1 : -1, { ...shamble(0, 0), armF: [80, 10], armB: [70, 12], headTilt: 8 * (k % 2 ? 1 : -1), look: dx < 0 ? 1 : -1, eyesGlow: 1 }, (["zombieA", "zombieB", "zombieC"] as const)[k % 3], t),
+          );
+        });
+      }
       const q = spring(L, 3.3, 2.5, 0.35) * (1 - inv(3.9, 4.2, L));
       if (q > 0.01)
         out.emissive.push(
@@ -800,8 +862,18 @@ export const station = (i: number, t: number): StationOut => {
           <Room w={660} h={470} doorShake={shake} />
         </g>,
       );
+      const off = lampOff(L);
+      if (off > 0.5)
+        out.emissive.push(
+          <g key="inside">
+            <g filter="url(#sil)">
+              <Figure x={X - 170} y={G} s={0.95} facing={1} style="zombieA" pose={{ ...shamble(0, 0), armF: [90, 10], armB: [80, 10], headTilt: 14 }} />
+            </g>
+            <Figure x={X - 170} y={G} s={0.95} facing={1} style="zombieA" emissiveOnly pose={{ ...shamble(0, 0), headTilt: 14, eyesGlow: 1, look: 1 }} />
+          </g>,
+        );
       out.emissive.push(
-        <g key="lamp" opacity={0.55 + 0.08 * Math.sin(L * 9) + 0.25 * shake}>
+        <g key="lamp" opacity={(0.55 + 0.08 * Math.sin(L * 9) + 0.25 * shake) * (1 - off)}>
           <defs>
             <radialGradient id="lampg">
               <stop offset="0" stopColor="#ffd890" stopOpacity={0.55} />
@@ -907,6 +979,38 @@ export const manholeZombie = (t: number): Actor | null => {
     depth: G + 120,
     shadow: false,
     pose: { armF: [lerp(70, 30, shh), lerp(10, 132, shh)], armB: [60, 10], headTilt: 6, mouth: "zombie", look: -1 },
+  };
+};
+
+/** Rule 9: the shelter lamp flickers out a few times (1 = off). */
+export const lampOff = (L: number) => {
+  if (L < 3.15 || L > 3.62) return 0;
+  const f = Math.floor((L - 3.15) * 30);
+  return [1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 1][f] ?? 0;
+};
+
+/** Rule 6: a zombie whose shadow walks with the group (the body is never seen). */
+export const phantomAt = (t: number): { actor: Actor; opacity: number } | null => {
+  const L = t - sceneStart(6);
+  if (L < 2.9 || L > 6.2) return null;
+  const f2 = friendAt(2, Math.min(t, sceneStart(6) + 4.6));
+  const stopX = f2.x - 340;
+  const away = L > 5.0;
+  const x = away ? stopX - (L - 5.0) * 150 : L < 4.6 ? friendAt(2, t).x - 340 : stopX;
+  const walking = L < 4.6 || away;
+  return {
+    opacity: inv(2.9, 3.6, L) * (1 - inv(5.6, 6.0, L)),
+    actor: {
+      key: "phantom",
+      x,
+      y: GROUND_Y,
+      s: 1.18,
+      facing: away ? -1 : 1,
+      style: "zombieA",
+      t,
+      depth: GROUND_Y,
+      pose: { ...(walking ? shamble((x / 200) * Math.PI * 2) : shamble(0, 0)), eyesGlow: 1 },
+    },
   };
 };
 

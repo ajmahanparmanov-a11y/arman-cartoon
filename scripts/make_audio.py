@@ -19,13 +19,30 @@ BEAT = 60 / BPM
 BAR = 4 * BEAT
 INTRO, RULE, OUTRO = TL["introSec"], TL["ruleSec"], TL["outroSec"]
 N = len(TL["rules"])
-TOTAL = INTRO + N * RULE + OUTRO
+WORLD = INTRO + N * RULE + OUTRO
+# horror interludes are spliced into the (frozen) world timeline, like math.ts
+INSERTS = []
+_acc = 0.0
+for _ins in TL["inserts"]:
+    _at = INTRO + _ins["afterRule"] * RULE
+    INSERTS.append({"id": _ins["id"], "at": _at, "dur": _ins["sec"], "real": _at + _acc})
+    _acc += _ins["sec"]
+TOTAL = WORLD + _acc
 LEN = int(TOTAL * SR)
 rng = np.random.default_rng(7)
 
 
-def scene_start(i):
+def rt(tw):
+    """World time -> real (video) time."""
+    return tw + sum(i["dur"] for i in INSERTS if tw >= i["at"] - 1e-9)
+
+
+def world_start(i):
     return 0 if i == 0 else INTRO + (i - 1) * RULE if i <= N else INTRO + N * RULE
+
+
+def scene_start(i):
+    return rt(world_start(i))
 
 
 music = np.zeros((2, LEN))
@@ -300,6 +317,37 @@ for ch in range(2):
     w[-xf:] = np.linspace(1, 0, xf)
     music[ch, n0:n1] = seg * (1 - w) + filt * w
 
+
+
+def drone(m, d, cutoff=500):
+    t = tarr(d)
+    s = np.zeros(len(t))
+    for det in (-0.08, 0.0, 0.07):
+        s += saw(mtof(m + det), t + rng.random())
+    s = lp(s / 3, cutoff) + 0.6 * np.sin(2 * np.pi * mtof(m - 12) * t)
+    a = np.minimum(1, t / 0.15) * np.minimum(1, (d - t) / 0.3)
+    return s * a * (0.8 + 0.2 * np.sin(2 * np.pi * 0.7 * t))
+
+
+def choir(notes, d):
+    t = tarr(d)
+    s = np.zeros(len(t))
+    for m in notes:
+        for det in (-0.15, 0.0, 0.13):
+            f = mtof(m + det) * (1 + 0.008 * np.sin(2 * np.pi * (5 + rng.random()) * t + rng.random() * 6))
+            s += saw(f, t)
+    s /= len(notes) * 3
+    v = bp(s, 600, 850) * 1.2 + bp(s, 1000, 1250) * 0.8 + bp(s, 2500, 2900) * 0.3
+    a = np.minimum(1, t / 0.8) * np.minimum(1, (d - t) / 0.4)
+    return v * a * 1.6
+
+
+def war_drum(g=1.0):
+    out = thump(75, 34, 0.9, 1.3)
+    out[: int(0.03 * SR)] += lp(noise(0.03), 900) * 0.5
+    return out * g
+
+
 # ---------------------------------------------------------------- sound effects
 
 
@@ -478,6 +526,130 @@ def make(kind):
         sh = sum(np.sin(2 * np.pi * mtof(m) * t) * (0.5 + 0.5 * np.sin(2 * np.pi * (3 + k) * t)) for k, m in enumerate((86, 90, 93)))
         e = np.minimum(1, t / 1.0) * np.exp(-np.maximum(0, t - 1.4) * 1.5)
         return fade((s / 6 + sh / 6) * e * 0.6), 0.6, 0, 0.7
+    # ---- horror kit
+    if kind in ("static_hit", "static_burst"):
+        d = 0.55 if kind == "static_hit" else 0.9
+        t = tarr(d)
+        n = noise(d)
+        hold = 8 if kind == "static_hit" else 5
+        n = np.repeat(n[::hold], hold)[: len(t)]  # crushed
+        crackle = (rng.random(len(t)) > 0.9985) * rng.standard_normal(len(t)) * 4
+        e = np.exp(-t * 4) * 0.8 + 0.2 if kind == "static_hit" else np.minimum(1, t / 0.6) ** 2
+        return fade(hp(n * 0.5 + crackle, 250) * e * 0.55, 0.002, 0.05), 0.65, 0, 0.1
+    if kind == "alert":
+        d = 2.35
+        t = tarr(d)
+        s = np.sin(2 * np.pi * 853 * t) + np.sin(2 * np.pi * 960 * t)
+        gate = (((t / 0.55) % 1) < 0.82).astype(float)
+        gate = lp(gate, 60)
+        s = bp(np.tanh(s * 1.5), 300, 3400) * gate
+        return fade(s * 0.3, 0.01, 0.05), 0.5, 0, 0.15
+    if kind == "scream":
+        d = 1.15
+        t = tarr(d)
+        f = 520 + 520 * (1 - np.exp(-t * 7)) - 260 * np.maximum(0, t - 0.7)
+        f = f * (1 + 0.03 * np.sin(2 * np.pi * 7 * t) + 0.015 * rng.standard_normal(len(t)).cumsum() / np.sqrt(len(t)))
+        src = saw(f, t) + 0.5 * noise(d)
+        v = bp(src, 700, 950) * 1.0 + bp(src, 1100, 1400) * 0.9 + bp(src, 2700, 3300) * 0.5
+        e = np.minimum(1, t / 0.04) * np.exp(-np.maximum(0, t - 0.5) * 3)
+        return fade(np.tanh(v * 3) * e * 0.5, 0.004, 0.1), 0.85, 0, 0.6
+    if kind == "horde_drone":
+        d = 4.0
+        out = np.zeros(int(d * SR))
+        for k in range(16):
+            g = groan(55 + rng.random() * 70, 0.9 + rng.random() * 1.2)
+            o = int(rng.random() * (d - 1.0) * SR)
+            out[o : o + len(g)] += g[: len(out) - o] * (0.25 + 0.2 * rng.random())
+        t = tarr(d)
+        out = out * np.minimum(1, t / 0.6) * np.minimum(1, (d - t) / 0.3)
+        return lp(out, 2500), 0.5, 0, 0.5
+    if kind == "crows":
+        out = np.zeros(int(2.0 * SR))
+        for k in range(5):
+            dd = 0.18 + rng.random() * 0.1
+            t = tarr(dd)
+            f = (750 + rng.random() * 200) * np.exp(-t * 2.5)
+            c = bp(saw(f, t) + 0.4 * noise(dd), 900, 2600) * np.sin(np.pi * t / dd) ** 0.5
+            o = int((k * 0.32 + rng.random() * 0.08) * SR)
+            out[o : o + len(c)] += np.tanh(c * 2) * (1 - k * 0.12)
+        return out * 0.35, 0.55, 0.45, 0.5
+    if kind == "rain":
+        d = 4.0
+        t = tarr(d)
+        r = lp(hp(noise(d), 400), 7000) * 0.25
+        drops = (rng.random(len(t)) > 0.9993) * rng.standard_normal(len(t))
+        drops = hp(signal.lfilter([1], [1, -0.9], drops), 1500) * 0.6
+        e = np.minimum(1, t / 0.4) * np.minimum(1, (d - t) / 0.4)
+        return np.vstack([(r + drops) * e, (lp(hp(noise(d), 400), 7000) * 0.25 + np.roll(drops, 900)) * e]), 0.3, 0, 0.1
+    if kind == "thunder":
+        d = 2.6
+        t = tarr(d)
+        crack = hp(noise(0.25), 1200) * np.exp(-tarr(0.25) * 18)
+        rum = lp(noise(d), 160) * 3 * (0.6 + 0.4 * np.abs(lp(noise(d), 4)) * 6).clip(0, 1.5)
+        rum = rum * np.minimum(1, t / 0.08) * np.exp(-t * 1.4)
+        out = rum
+        out[: len(crack)] += crack * 0.8
+        return np.tanh(out * 1.2) * 0.8, 0.48, -0.1, 0.6
+    if kind == "whispers":
+        d = 1.8
+        out = np.zeros((2, int(d * SR)))
+        for k in range(4):
+            dd = 1.0 + rng.random() * 0.6
+            t = tarr(dd)
+            n = noise(dd)
+            v = bp(n, 1800, 2600) * 0.8 + bp(n, 3800, 5200) * 0.6 + bp(n, 600, 900) * 0.3
+            am = np.clip(np.sin(2 * np.pi * (5 + rng.random() * 3) * t + rng.random() * 6), 0, 1) ** 2
+            w = v * am * np.sin(np.pi * t / dd)
+            o = int(rng.random() * (d - dd) * SR)
+            pan = -0.8 if k % 2 else 0.8
+            out[0, o : o + len(w)] += w * (1 - pan) / 2
+            out[1, o : o + len(w)] += w * (1 + pan) / 2
+        return out * 0.5, 0.5, 0, 0.8
+    if kind == "creak":
+        d = 1.1
+        t = tarr(d)
+        rate = 28 + 55 * np.abs(np.sin(np.pi * t / d * 1.3))
+        ph = np.cumsum(rate) / SR
+        pulses = (np.diff(np.floor(ph), prepend=0) > 0).astype(float)
+        s = bp(pulses, 500, 900) * 3 + bp(pulses, 1300, 1700) * 2
+        return fade(s * np.sin(np.pi * t / d) * 0.9), 0.65, -0.35, 0.4
+    if kind == "squelch":
+        d = 0.45
+        t = tarr(d)
+        b = blip(380, 70, d, 1.0)
+        wet = lp(noise(d), 900) * np.exp(-t * 12) * 1.5
+        bub = np.zeros(len(t))
+        for _ in range(3):
+            bl = blip(900 + 500 * rng.random(), 300, 0.05, 0.4)
+            o = int(rng.random() * 0.3 * SR)
+            bub[o : o + len(bl)] += bl
+        return fade(b + wet + bub), 0.75, 0.15, 0.2
+    if kind == "sting":
+        d = 1.6
+        t = tarr(d)
+        s = np.zeros(len(t))
+        for m in (38, 39, 50, 51, 56, 62, 63, 68):
+            f = mtof(m) * (1 + 0.004 * rng.standard_normal())
+            s += saw(f, t + rng.random())
+        s = lp(s / 8, 3500)
+        hi = sum(saw(mtof(m) * (1 + 0.06 * t), t) for m in (86, 87, 92)) / 3
+        hi = bp(hi, 1500, 6000) * (0.5 + 0.5 * np.sin(2 * np.pi * 11 * t))
+        e = np.minimum(1, t / 0.008) * np.exp(-t * 2.4)
+        return fade(np.tanh((s + hi * 0.5) * 2) * e * 0.6, 0.001, 0.1), 0.75, 0, 0.6
+    if kind == "horde_small":
+        out = np.zeros(int(1.8 * SR))
+        for k in range(5):
+            g = groan(70 + rng.random() * 50, 0.9 + rng.random() * 0.6)
+            o = int(rng.random() * 0.5 * SR)
+            out[o : o + len(g)] += g[: len(out) - o] * 0.35
+        return out, 0.8, -0.3, 0.4
+    if kind == "buzz_elec":
+        d = 0.5
+        t = tarr(d)
+        s = signal.square(2 * np.pi * 120 * t) * 0.4 + hp(noise(d), 3000) * 0.3
+        f = np.floor(t * 30).astype(int)
+        gate = np.array([1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 0, 0])[np.minimum(f, 15)]
+        return fade(lp(s, 4000) * lp(gate.astype(float), 200) * 0.4), 0.6, 0.2, 0.2
     raise ValueError(kind)
 
 
@@ -499,7 +671,33 @@ for t0, kind in TL["outroSfx"]:
 for i in range(1, N + 2):
     w = whoosh(0.75, 0.55)
     st = np.vstack([w * np.linspace(0.4, 1.3, len(w)), w * np.linspace(1.3, 0.4, len(w))])  # sweeps right → left
-    place(sfx, st, scene_start(i) - 0.05 - 0.55 * 0.75, 0.75)
+    place(sfx, st, rt(world_start(i) - 0.05 - 0.55 * 0.75), 0.75)
+
+for ins in INSERTS:
+    r0, d = ins["real"], ins["dur"]
+    if ins["id"] == "broadcast":
+        place(music, drone(38, 2.65, 380), r0, 0.55)
+        place(music, drone(39, 1.4, 900), r0 + 2.6, 0.45)  # it slides a semitone up as the face appears
+    elif ins["id"] == "horde":
+        place(music, drone(38, d, 300), r0, 0.6)
+        place(music, choir([62, 65, 69, 75], d + 0.2), r0, 0.42, 0, 0.6)
+        for k in range(int(d / BEAT)):
+            place(music, war_drum(1.0 if k % 2 == 0 else 0.7), r0 + k * BEAT, 0.6, 0, 0.35)
+        for k in range(4):
+            place(music, war_drum(0.5 + 0.12 * k), r0 + d - BEAT + k * BEAT / 4, 0.7, 0, 0.3)
+    elif ins["id"] == "lightning":
+        place(music, drone(38, d, 220), r0, 0.6)
+        place(music, choir([74, 75], 2.4), r0 + 0.2, 0.25, 0, 0.8)
+
+for ins in INSERTS:
+    for t0, kind in TL["insertSfx"][ins["id"]]:
+        add_sfx(kind, ins["real"] + t0)
+
+# outro: the music dies under the final jump scare
+cut = int(rt(world_start(N + 1) + 7.3) * SR)
+fcut = int(0.06 * SR)
+music[:, cut : cut + fcut] *= np.linspace(1, 0, fcut)
+music[:, cut + fcut :] = 0
 
 # ---------------------------------------------------------------- reverb + mix
 ir_len = int(1.6 * SR)

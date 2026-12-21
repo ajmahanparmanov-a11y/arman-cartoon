@@ -1,6 +1,6 @@
 import React from "react";
 import { INK } from "./Characters";
-import { GAP, N_RULES, PIVOT_Y, mix, rand } from "./math";
+import { GAP, N_RULES, PIVOT_Y, clamp, inv, mix, rand, sceneStart, stationX } from "./math";
 import { moon, night, skyBot, skyTop, sun } from "./tod";
 
 export type Cam = {
@@ -105,6 +105,68 @@ const visible = (cx: number, x: number, w: number, zoom: number) => {
 };
 
 /* ------------------------------------------------------------------ */
+/* Horror: windows that wake up, eyes across the city                  */
+/* ------------------------------------------------------------------ */
+
+/** The moon turns blood red after the lightning in rule 8 and stays red through the night. */
+export const bloodMoon = (t: number) => inv(52.6, 53.4, t);
+
+/** Visibility of a zombie face in a mid-layer window (x in mid-layer coordinates). */
+export const windowEyes = (t: number, x: number, r: number) => {
+  const wave = (scene: number, delay: number, worldX: number, speed: number, share: number) => {
+    const L = t - sceneStart(scene);
+    if (L < 0 || L > 6.2 || r < 1 - share) return 0;
+    const cx = stationX(scene) * 0.45 + worldX * 0.45;
+    const t0 = delay + Math.abs(x - cx) / speed;
+    return clamp((L - t0) * 6) * (1 - inv(5.7, 6.0, L));
+  };
+  return Math.max(wave(1, 2.4, 210, 650, 0.45), wave(8, 2.65, 100, 900, 0.55));
+};
+
+type EyeDot = { x: number; y: number; s: number; seed: number };
+const CITY_EYES: EyeDot[] = Array.from({ length: 420 }).map((_, i) => ({
+  x: WORLD_MIN * 0.12 - 600 + rand(i * 2.7) * (WORLD_MAX * 0.12 + 1800 - WORLD_MIN * 0.12),
+  y: 1180 + rand(i * 5.9) * 230,
+  s: 0.6 + rand(i * 1.1) * 0.8,
+  seed: i,
+}));
+
+/** Pairs of eyes all over the far city (intro after the lightning, and fading at dawn in rule 10). */
+export const CityEyes: React.FC<{ c: Cam }> = ({ c }) => {
+  const t = c.t;
+  const L10 = t - sceneStart(N_RULES);
+  let base = 0;
+  let mode: "intro" | "dawn" | null = null;
+  if (t > 1.6 && t < 8) {
+    base = 1;
+    mode = "intro";
+  } else if (L10 > -0.5 && L10 < 3.4) {
+    base = 1;
+    mode = "dawn";
+  }
+  if (!mode) return null;
+  const cx = c.x * 0.12;
+  return (
+    <g>
+      {CITY_EYES.filter((e) => Math.abs(e.x - cx) < 760).map((e) => {
+        const r = rand(e.seed * 3.3);
+        let v = base;
+        if (mode === "intro") v *= clamp((t - 1.65 - r * 1.6) * 5);
+        else v *= 1 - clamp((L10 - 0.6 - r * 2.4) * 5);
+        if (v < 0.02) return null;
+        const blink = Math.sin(t * 1.7 + e.seed) > 0.97 ? 0.1 : 1;
+        const col = mode === "intro" ? "#ff4a2a" : "#d8ff4a";
+        return (
+          <g key={e.seed} opacity={v} transform={`translate(${e.x} ${e.y}) scale(${e.s})`}>
+            <circle cx={0} cy={0} r={16} fill={col} opacity={0.18} />
+            <ellipse cx={-6} cy={0} rx={3.6} ry={3.6 * blink} fill={col} />
+            <ellipse cx={6} cy={0} rx={3} ry={3 * blink} fill={col} />
+          </g>
+        );
+      })}
+    </g>
+  );
+};
 
 export const Sky: React.FC<{ t: number; camY: number }> = ({ t, camY }) => {
   const top = skyTop(t);
@@ -159,7 +221,8 @@ export const Sky: React.FC<{ t: number; camY: number }> = ({ t, camY }) => {
       {m.visible > 0 && (
         <g opacity={m.visible} transform={`translate(0 ${dy})`}>
           <circle cx={m.x} cy={m.y} r={m.r * 3} fill="url(#moonglow)" />
-          <circle cx={m.x} cy={m.y} r={m.r} fill="#f2efd8" />
+          <circle cx={m.x} cy={m.y} r={m.r * 3} fill="#ff2a1a" opacity={0.35 * bloodMoon(t)} />
+          <circle cx={m.x} cy={m.y} r={m.r} fill={mix("#f2efd8", "#d8261e", bloodMoon(t))} />
           <circle cx={m.x - 22} cy={m.y - 14} r={14} fill="#d8d3b8" />
           <circle cx={m.x + 24} cy={m.y + 20} r={10} fill="#d8d3b8" />
           <circle cx={m.x + 10} cy={m.y - 34} r={7} fill="#d8d3b8" />
@@ -260,10 +323,26 @@ export const MidCity: React.FC<{ c: Cam; emissive?: boolean }> = ({ c, emissive 
             const r = rand(b.seed * 31 + f * 7 + k);
             const lit = r > 0.72;
             if (emissive) {
-              if (lit && n > 0.01)
+              const ev = windowEyes(c.t, wx + ww / 2, r);
+              if (lit && n > 0.01 && ev < 0.01)
                 wins.push(
                   <rect key={`${f}-${k}`} x={wx} y={wy} width={ww} height={54} fill="#ffd36b" opacity={n * (0.75 + 0.25 * Math.sin(c.t * 3 + r * 40))} />,
                 );
+              if (ev > 0.01) {
+                const ex = wx + ww / 2;
+                const ey = wy + 30;
+                const blink = Math.sin(c.t * 2.3 + r * 50) > 0.96 ? 0.15 : 1;
+                const col = n > 0.5 ? "#d8ff4a" : "#ff3a2a";
+                wins.push(
+                  <g key={`e${f}-${k}`} opacity={ev}>
+                    <rect x={wx} y={wy} width={ww} height={54} fill="#140608" opacity={0.9} />
+                    <circle cx={ex} cy={ey + 12} r={20} fill="#000" />
+                    <ellipse cx={ex - 8} cy={ey + 4} rx={5} ry={5 * blink} fill={col} />
+                    <ellipse cx={ex + 8} cy={ey + 4} rx={4} ry={4 * blink} fill={col} />
+                    <circle cx={ex} cy={ey + 4} r={22} fill={col} opacity={0.18} />
+                  </g>,
+                );
+              }
               continue;
             }
             const boarded = r < 0.12;
