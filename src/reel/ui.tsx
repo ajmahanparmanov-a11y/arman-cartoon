@@ -12,7 +12,7 @@ export const Big: React.FC<{ s: string; t: number; at: number; y: number; size: 
       {[...s].map((ch, i) => {
         const a = at + i * stag, p = pop(t, a, 0.32, 3), o = clamp((t - out - i * 0.012) / 0.16);
         const live = bounce ? Math.sin(t * Math.PI * 2 * (TL.bpm / 120) - i * 0.7) * 5 : 0;
-        return <span key={i} style={{ display: "inline-block", color, WebkitTextStroke: `${stroke}px ${C.ink}`, paintOrder: "stroke fill", textShadow: ext(Math.round(size * 0.07)),
+        return <span key={i} style={{ display: "inline-block", minWidth: ch === " " ? "0.42em" : undefined, color, WebkitTextStroke: `${stroke}px ${C.ink}`, paintOrder: "stroke fill", textShadow: ext(Math.round(size * 0.07)),
           transform: `translateY(${(1 - Math.min(1, p)) * 130 + live - o * 260}px) scale(${p * (1 - o)}) rotate(${(1 - p) * (i % 2 ? 28 : -28) + wob(t, a + 0.2, 3, 7) * 9}deg)` }}>{ch}</span>;
       })}
     </div>;

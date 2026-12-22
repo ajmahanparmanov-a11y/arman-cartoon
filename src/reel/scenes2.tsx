@@ -119,9 +119,9 @@ export const Full: React.FC<{ t: number }> = ({ t }) => {
       <div style={{ position: "absolute", left: 60, width: 960, top, height: h, background: "#fff", border: `12px solid ${C.ink}`, borderRadius: 48, boxSizing: "border-box", boxShadow: `0 18px 0 ${C.ink}`, padding: "44px 36px 20px", overflow: "hidden" }}>
         {ALL.map(([k, s, c], i) => { const a = SC.full - 0.02 + i * 0.075, p = pop(t, a, 0.3, 1.6); return <div key={i} style={{ fontFamily: GOLOS, fontWeight: 700, fontSize: 42, lineHeight: 1.2, color: C.ink, background: c, borderRadius: 20, padding: "7px 18px 10px", marginBottom: 10, transform: `translateX(${(1 - p) * -1000}px)` }}>{k && <span style={{ fontWeight: 900 }}>{k} </span>}{s}</div>; })}
       </div>
-      <Svg>{[-1, 1].map((s) => <g key={s} transform={`translate(${540 + Math.sin(t * 1.3) * 10 + s * 250} ${top + 4 + (1 - Math.min(1, up)) * 90}) scale(${Math.min(1, up)})`}><S d={rrect(-46, -26, 92, 62, 30)} fill={C.cream} /><Ln w={7} d="M-15 12V32M15 12V32" /></g>)}</Svg>
+      <Svg>{[-1, 1].map((s) => <g key={s} transform={`translate(${540 + Math.sin(t * 1.3) * 10 + s * 250} ${top + 4}) scale(${Math.min(1, up)})`}><S d={rrect(-46, -26, 92, 62, 30)} fill={C.cream} /><Ln w={7} d="M-15 12V32M15 12V32" /></g>)}</Svg>
     </div>
-    <Big s="ТВОЙ ПРОМТ" t={t} at={word("full", 2)} y={196} size={108} color={C.yellow} out={SC.iter - 0.25} />
+    <Big s="ТВОЙ ПРОМТ" t={t} at={word("full", 2)} y={200} size={98} color={C.yellow} out={SC.iter - 0.25} />
     <Sticker s="СКРИНЬ!" t={t} at={word("full", 6)} out={SC.iter - 0.25} x={800} y={1400} c={C.red} tc="#fff" rot={-7} size={76} />
     {t >= SHUT && <div style={{ position: "absolute", inset: 0, background: "#fff", opacity: 0.6 * (1 - clamp((t - SHUT) / 0.22)) }} />}
     {t >= SHUT && t < SHUT + 0.7 && <div style={{ position: "absolute", inset: 26, border: "18px solid #fff", borderRadius: 60, opacity: 1 - pr(t, SHUT + 0.3, 0.4) }} />}
@@ -152,8 +152,8 @@ export const Iter: React.FC<{ t: number }> = ({ t }) => {
         <S d={rrect(-370, -300, 740, 290, 40)} fill={C.red} o={14} /><path d="M-370 -60h740v10a40 40 0 0 1 -40 40h-660a40 40 0 0 1 -40 -40Z" fill="#B3103A" />
         <text y="-98" textAnchor="middle" fontFamily={DELA} fontSize="190" fill="#fff" stroke={C.ink} strokeWidth="22" paintOrder="stroke" strokeLinejoin="round">УДАР</text></g>}
     </Svg>
-    {!cur && <Big s="НЕ БЕРИ" t={t} at={word("iter1", 2)} y={255} size={150} out={f - 0.12} />}
-    {!cur && <Big s="ПЕРВЫЙ ВАРИАНТ" t={t} at={word("iter1", 0) + 0.05} y={420} size={86} color={C.yellow} out={f - 0.12} stag={0.02} />}
+    {!cur && <Big s="НЕ БЕРИ" t={t} at={word("iter1", 2)} y={250} size={138} out={f - 0.12} />}
+    {!cur && <Big s="ПЕРВЫЙ ВАРИАНТ" t={t} at={word("iter1", 0) + 0.05} y={420} size={76} color={C.yellow} out={f - 0.12} stag={0.02} />}
     {cur && <div style={{ position: "absolute", left: 60, top: 270, background: "#fff", border: `11px solid ${C.ink}`, borderRadius: "50px 50px 50px 12px", padding: "24px 40px 30px", fontFamily: GOLOS, fontWeight: 900, fontSize: 76, color: C.ink, boxShadow: `0 14px 0 ${C.ink}`, whiteSpace: "nowrap", transformOrigin: "0 100%", transform: `scale(${pop(t, cur[1] - 0.05, 0.28, 2)})` }}>{typed({ s: cur[0], at: cur[1] - 0.05, c: "", cps: 40 }, t)}&nbsp;</div>}
     <Sticker key={ver} s={`v${ver}`} t={t} at={[V.iter1.at, f, q, V.iter4.at][ver - 1]} x={906} y={ver === 1 ? 640 : 520} c={[C.white, C.pink, C.sky, C.yellow][ver - 1]} rot={8} size={82} />
   </AbsoluteFill>;
@@ -173,7 +173,7 @@ export const Cta: React.FC<{ t: number }> = ({ t }) => {
       {t < 53.1 && t > V.cta.at && <g transform={`translate(540 640) scale(${pop(t, V.cta.at + 0.05, 0.35, 3) * (1 - pr(t, who - 0.25, 0.18))}) rotate(${wob(t, V.cta.at + 0.2, 3, 4) * 14})`}><S d="M-92 -130H92Q104 -130 104 -116V140L0 58L-104 140V-116Q-104 -130 -92 -130Z" fill={C.yellow} o={14} /><g transform={`scale(${pop(t, word("cta", 1), 0.3, 3)})`}><path d="M-46 -34L-12 2L50 -72" stroke={C.ink} strokeWidth="24" fill="none" strokeLinecap="round" strokeLinejoin="round" /></g></g>}
     </Svg>
     <Big s="СОХРАНИ" t={t} at={V.cta.at} out={who - 0.2} y={280} size={140} color={C.yellow} />
-    <Big s="КТО ТВОЙ" t={t} at={who} out={55.0} y={225} size={118} /><Big s="ГЕРОЙ?" t={t} at={word("cta", 7)} out={55.0} y={350} size={150} color={C.yellow} />
+    <Big s="КТО ТВОЙ" t={t} at={who} out={55.0} y={225} size={112} /><Big s="ГЕРОЙ?" t={t} at={word("cta", 7)} out={55.0} y={350} size={150} color={C.yellow} />
     {IDEAS.map(([s, ix, iy, c, r], i) => <Sticker key={s} s={s} t={t} at={who + 0.42 + i * 0.3} out={55 + i * 0.03} x={ix} y={iy + Math.sin(t * 3 + i) * 7} c={c} rot={r} size={52} />)}
     {gr > 0 && <AbsoluteFill style={{ clipPath: `inset(0 0 0 ${(1 - gr) * 100}%)` }}><Svg><rect width="1080" height="1920" fill="#CFCFD6" /><rect y="1190" width="1080" height="730" fill="#BDBDC6" /><Shadow x={540} y={1196} o={0.16 * fall} />
       <Cat x={540} y={by} k={1.25} parts={BALL} mouth="flat" sq={t < landT ? 1.1 : 1 - wob(t, landT, 2.6, 7) * 0.4} /></Svg>

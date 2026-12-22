@@ -8,7 +8,7 @@
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
     "audio": "python3 audio/timeline.py && python3 audio/mix.py && ffmpeg -v error -y -i audio/mix_raw.wav -af loudnorm=I=-14:TP=-1.5:LRA=9 -ar 48000 -c:a aac -b:a 256k public/reel-mix.m4a",
-    "render": "remotion render src/index.ts Reel out/reel.mp4 --codec=h264 --crf=17 --pixel-format=yuv420p",
+    "render": "remotion render src/index.ts Reel out/reel.mp4 --codec=h264 --crf=18 --color-space=bt709 --pixel-format=yuv420p",
     "shots": "node tools/shots.mjs"
   },
   "repository": {},

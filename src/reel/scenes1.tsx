@@ -58,7 +58,7 @@ export const Boom: React.FC<{ t: number }> = ({ t }) => {
       <Confetti t={t} at={land - 0.02} y={1000} n={90} v={2500} />
       <Cat x={540} y={y} k={1.42} sq={sq} mouth="open" open={1.05} look={[0, t < land ? -0.8 : 0.1]} armL={[-185, -330 + wob(t, land, 3, 4) * 60]} armR={[185, -330 - wob(t, land, 3, 4) * 60]} tieA={t < land ? 160 * (1 - u) : wob(t, land, 3, 4) * 50} tail={Math.sin(t * 9)} rot={t < land ? lerp(-14, 0, u) : Math.sin(t * 10) * 2} eye={1.06} />
     </Svg>
-    <Big s="ВОТ ТАК!" t={t} at={word("boom", 2)} y={300} size={140} stroke={20} rot={-4} stag={0.03} />
+    <Big s="ВОТ ТАК!" t={t} at={word("boom", 2)} y={300} size={134} stroke={20} rot={-4} stag={0.03} />
   </AbsoluteFill>;
 };
 
