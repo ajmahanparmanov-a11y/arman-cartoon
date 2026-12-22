@@ -1,6 +1,6 @@
 # Рил «Как делать вирусные мультики в Claude»
 
-Вертикальный мультик 1080×1920, 60 fps, 56 секунд. Собран на Remotion.
+Вертикальный мультик 1080×1920, 60 fps, 64 секунды. Собран на Remotion.
 
 | Что | Где |
 | --- | --- |
@@ -18,7 +18,8 @@ npm run audio    # пересобрать звук (python3: numpy, scipy, sound
 npm run render   # out/reel.mp4
 ```
 
-Озвучка: Piper, голос `ru_RU-dmitri-medium` (CC0). Чтобы записать новые реплики, нужны `piper-tts`, `sherpa-onnx` и модели из релизов `k2-fsa/sherpa-onnx`; путь к ним задаётся в `VOICE_MODELS`, затем `python3 audio/voice.py`.
+Озвучка: `audio/voiceover.flac`. Чтобы поставить другую, замени файл и запусти `python3 audio/align.py`: он нарежет запись по репликам и найдёт время каждого слова. Затем проверь паузы в `audio/timeline.py` и выполни `npm run audio`. Нужны `sherpa-onnx` и модель распознавания `sherpa-onnx-small-zipformer-ru-2024-09-18` из релизов `k2-fsa/sherpa-onnx`; путь к папке задаётся в `VOICE_MODELS`.
+Черновой голос без записи делает `audio/voice.py` (Piper, `ru_RU-dmitri-medium`, CC0).
 Шрифты: Dela Gothic One, Golos Text, Pixelify Sans (OFL).
 
 ---

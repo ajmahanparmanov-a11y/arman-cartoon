@@ -90,7 +90,8 @@ def lame(b0,b1,ph=0):
         put(mus,t,fade(np.sin(2*np.pi*hz([64,60,62,59][i%4])*tt(.42)*(1+.006*np.sin(tt(.42)*30)))*np.exp(-4*tt(.42)),.004,.05),.3); put(mus,t,hat(.02),.16); t+=B;i+=1
 # ---------- форма
 C0=SC
-lame(0,3.4)
+E=SC['end']-56.25; H2=V['hook2']['at']; BM=SC['boom']; MV=SC['move']
+lame(0,BM-.35)
 chorus(C0['boom'],C0['code']); drums(C0['boom'],C0['code']); put(mus,C0['boom'],crashc(),.6)
 verse(C0['code'],C0['hero'],lead=False,bg=.8); drums(C0['code'],C0['hero'],1,'light')
 verse(C0['hero'],SC['st'][0]); drums(C0['hero'],SC['st'][0]-B); put(mus,C0['hero'],crashc(1),.35)
@@ -108,7 +109,7 @@ seq(s4,ed,lambda t,i:(i%2==0 and put(mus,t+(SW if i%4 else 0),marimba([72,79,75,
 cr=word('move1',4); land=word('move2',4)+.1
 verse(ed,cr-.05); drums(ed,cr-.05)
 v0=SC['crash']-2*B; verse(v0,SC['crash'],lead=False); drums(v0,SC['crash']); 
-HIT=17.5*BAR; BRK=18.25*BAR; SHUT=22*BAR; DROP=27*BAR
+HIT=SC['hit']; BRK=SC['brk']; SHUT=SC['shut']; DROP=SC['drop']
 seq(SC['crash'],HIT,lambda t,i:put(mus,t,snare(),.16+.05*i)); 
 for i in range(3): put(mus,HIT+B*(i+.6),kick(),.55); put(mus,HIT+B*(i+.6),bass(31,.4),.5)
 chorus(BRK,SC['format'],lead=False); drums(BRK,SC['format']); put(mus,BRK,crashc(),.6)
@@ -118,11 +119,11 @@ f,q2,i4=V['iter2']['at'],V['iter3']['at'],V['iter4']['at']
 verse(SC['iter'],f,lead=False,bg=.8); drums(SC['iter'],f,1,'light')
 verse(f,q2,oct=12); drums(f,q2,1,'tuba')
 seq(q2,i4-.1,lambda t,i:(put(mus,t,kick() if i%2==0 else hat(.05),.75 if i%2==0 else .4), i%4==2 and put(mus,t,clap(),.55), put(mus,t,pluck([72,75,79,84,82,79,75,74][i%8],.12,.8),.42,.2), i%2==0 and put(mus,t,bass(36+(i//2%2)*12,.12),.7)))
-chorus(SC['cta'],55.1); drums(SC['cta'],55.1); put(mus,SC['cta'],crashc(),.5)
+chorus(SC['cta'],E+55.1); drums(SC['cta'],E+55.1); put(mus,SC['cta'],crashc(),.5)
 # "остановка плёнки" перед петлёй
-a,b=int(54.95*SR),int(55.22*SR); seg=mus[a:b].copy(); u=np.linspace(0,1,b-a); idx=(u-u*u/2)*(b-a); 
+a,b=int((E+54.95)*SR),int((E+55.22)*SR); seg=mus[a:b].copy(); u=np.linspace(0,1,b-a); idx=(u-u*u/2)*(b-a); 
 for c in(0,1): mus[a:b,c]=np.interp(idx,np.arange(b-a),seg[:,c])*(1-u**3)
-mus[b:]=0; lame(55.63,SC['end'],0)
+mus[b:]=0; lame(E+55.63,SC['end'],0)
 # ---------- эффекты
 def whoosh(d=.35,lo=300,hi=5000,up=True):
     n=int(d*SR); x=noise(d); u=np.linspace(0,1,n); o=np.zeros(n); K=10
@@ -144,9 +145,9 @@ def ding(m=88,d=.9): t=tt(d); f=hz(m); return fade((np.sin(2*np.pi*f*t)+.4*np.si
 def typing(a,s,cps,g=.22):
     for i,c in enumerate(s):
         if c!=' ' : put(fx,a+i/cps,key(),g*R.uniform(.6,1),R.uniform(-.2,.2))
-typing(0,'елай крутое видео',19/2.2); put(fx,2.08,popx(300),.4)
-put(fx,2.9,sweep(500,330,.14),.3); put(fx,3.05,sweep(330,180,.3),.3)   # унылый "ту-ту"
-put(fx,3.4,whoosh(.36),.9); put(fx,3.75,sweep(260,900,.42),.35); put(fx,4.42,thud(),.9); put(fx,4.42,boing(),.5); put(fx,4.42,glass(.5,10,.1),.2)
+typing(0,' крутое видео',19/3.2); put(fx,H2,popx(300),.4)
+put(fx,word('hook2',3),sweep(500,330,.14),.3); put(fx,word('hook2',3)+.16,sweep(330,180,.3),.3)   # унылый "ту-ту"
+put(fx,BM-.35,whoosh(.36),.9); put(fx,BM,sweep(260,900,.42),.35); put(fx,BM+.67,thud(),.9); put(fx,BM+.67,boing(),.5); put(fx,BM+.67,glass(.5,10,.1),.2)
 put(fx,SC['code']-.18,whoosh(.2,200,2500,False),.7); put(fx,SC['code'],thud(.35),.8)
 x=word('code1',1)+.14; put(fx,x,sweep(170,120,.32,0)*1.6,.55); w5=word('code1',5); put(fx,w5-.06,whoosh(.35),.8); typing(w5,'x'*22,30,.25); c7=word('code1',7)+.05; put(fx,c7,popx(300),.8); put(fx,c7,ding(84),.5); put(fx,c7,boing(.4,220),.35)
 for i in range(5): put(fx,word('code2',4)+.28+i*.07,thud(.14,110),.45); put(fx,word('code2',7)+i*.09,marimba([72,75,79,82,84][i],.3),.6)
@@ -160,7 +161,7 @@ def steps(a,b,sp=1):
 steps(l+.1,SC['style'],1.5); put(fx,SC['style']-.16,whoosh(.32),.8); steps(SC['style'],SC['move']-.05)
 for i,a in enumerate(SC['st']): put(fx,a-.12,whoosh(.28),.75,(-1)**i*.3)
 seq(s1+.05,s1+.4,lambda t,i:put(fx,t,square([84,88,91,96][i%4],.06),.35)); put(fx,s2,flt(noise(.3),[1500,9000],'band')*np.exp(-tt(.3)*9)*(1+np.sin(tt(.3)*400)),.35); put(fx,s3,flt(np.sign(np.sin(2*np.pi*100*tt(.45))),3000)*np.exp(-tt(.45)*4)*(noise(.45)>-.6),.08); put(fx,s4-.12,splat(),.4)
-put(fx,SC['move'],thud(.3),.6); put(fx,26.75,sweep(300,340,.1),.25); put(fx,27.5,sweep(260,200,.12),.25)
+put(fx,SC['move'],thud(.3),.6); put(fx,MV+.45,sweep(300,340,.1),.25); put(fx,MV+1.25,sweep(260,200,.12),.25)
 jump=word('move2',0)+.02; t=tt(jump-cr); put(fx,cr-.1,sweep(210,95,.4,.05),.5); put(fx,cr+.25,fade(flt(noise(jump-cr),[600,2600],'band')*(np.sin(2*np.pi*(12+22*t)*t)>0)*np.linspace(.2,1,len(t)),.01,.02),.2)
 put(fx,jump,whoosh(.3),.8); put(fx,jump,sweep(420,1350,(land-jump)*.45),.32); put(fx,jump+(land-jump)*.45,sweep(1350,300,(land-jump)*.55),.32); put(fx,land,splat(),1.); put(fx,land,thud(),1.); put(fx,land+.42,boing(.7,190),.8)
 put(fx,SC['crash']-.16,whoosh(.3),.9); steps(SC['crash'],HIT-.05,3); put(fx,SC['crash'],sweep(180,1400,HIT-SC['crash']),.22); put(fx,HIT,thud(.8,50),1.3); put(fx,HIT,glass(1,30,.12),.8)
@@ -175,16 +176,16 @@ put(fx,i4+.1,sweep(1500,240,DROP-i4-.1),.3); put(fx,DROP,thud(1.,44),1.6); put(f
 for i in range(5): put(fx,DROP+.28+i*.12,whistle(96+(i%2)*3,.07),.3,(-1)**i*.6)   # птички
 put(fx,SC['cta']-.14,whoosh(.28),.8); put(fx,V['cta']['at']+.06,popx(),.7); put(fx,word('cta',1),ding(88),.5)
 for i in range(3): put(fx,word('cta',5)+.42+i*.3,popx(380+i*90),.7,(-1)**i*.4)
-put(fx,54.2,ring(.6),.55,.4); put(fx,54.72,sweep(300,180,.14),.4); put(fx,54.86,whoosh(.4),1.); steps(54.86,55.2,4); put(fx,55.25,sweep(900,260,.38),.22); put(fx,55.63,thud(.3,85),.8); put(fx,55.7,popx(300),.4); typing(55.75,'сде',19/2.2)
+put(fx,E+54.2,ring(.6),.55,.4); put(fx,E+54.72,sweep(300,180,.14),.4); put(fx,E+54.86,whoosh(.4),1.); steps(E+54.86,E+55.2,4); put(fx,E+55.25,sweep(900,260,.38),.22); put(fx,E+55.63,thud(.3,85),.8); put(fx,E+55.7,popx(300),.4); typing(E+55.75,'сделай',19/3.2)
 # ---------- голос: срез низа, лёгкий компрессор, присутствие
 for k,v in V.items():
-    x,sr=sf.read(f'{H}/voice/{k}.flac'); x=resample_poly(x,2,1); x=flt(x,90,'high'); x+=.35*flt(x,2800,'high',1); x/=np.abs(x).max()
+    x,sr=sf.read(f'{H}/voice/{k}.flac'); x=x if sr==SR else resample_poly(x,SR//50,sr//50); x=flt(x,75,'high'); x+=.18*flt(x,3000,'high',1); x/=np.abs(x).max()
     e=np.sqrt(flt(x*x,18,'low',1).clip(1e-6)); x=x*np.minimum(1.9,(.24/np.maximum(e,.05))**.5); x=np.tanh(x*1.2); x=x/np.sqrt((x[np.abs(x)>.03]**2).mean())*.2
-    i=int(v['at']*SR); vo[i:i+len(x)]+=fade(x,.004,.02)*{'style0':1.2,'style3':1.5,'style4':1.35,'move2':1.35}.get(k,1)
+    i=int(v['at']*SR); vo[i:i+len(x)]+=fade(x,.004,.02)
 ir=noise(.35)*np.exp(-tt(.35)*16); ir/=np.sqrt((ir**2).sum())
 for c in(0,1): mus[:,c]+=.10*fftconvolve(mus[:,c],ir)[:len(mus)]; fx[:,c]+=.12*fftconvolve(fx[:,c],ir)[:len(fx)]
-env=np.sqrt(flt(vo*vo,9,'low',1).clip(0)); duck=1/(1+3.8*np.minimum(1,env/.13)); dfx=1/(1+2.6*np.minimum(1,env/.13))
-mus*=.34; fx*=.44; mix=(mus*duck[:,None]+fx*dfx[:,None]+vo[:,None]*1.0)[:N]
+env=np.sqrt(flt(vo*vo,9,'low',1).clip(0)); duck=1/(1+3.8*np.minimum(1,env/.13)); dfx=1/(1+1.9*np.minimum(1,env/.13))
+mus*=.34; fx*=.56; mix=(mus*duck[:,None]+fx*dfx[:,None]+vo[:,None]*1.0)[:N]
 mix=np.tanh(mix*1.05); mix[-int(.004*SR):]*=np.linspace(1,0,int(.004*SR))[:,None]
 sf.write(H+'/mix_raw.wav',mix,SR); os.makedirs(H+'/../public',exist_ok=True)
 rms=lambda x:20*np.log10(np.sqrt((x**2).mean())+1e-9); s=vo[:N]!=0

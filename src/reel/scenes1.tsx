@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill } from "remotion";
 import { Cat, Pose } from "./Cat";
-import { back, BEAT, C, clamp, hit, inC, inOut, keys, lerp, outC, outExpo, pop, pr, rnd, SC, V, wob, word } from "./lib";
+import { back, BEAT, C, clamp, hit, hookText, inC, inOut, keys, lerp, outC, outExpo, pop, pr, rnd, SC, V, wob, word } from "./lib";
 import { Defs, ell, Ln, Mat, rrect, S, Style, StyleCtx, WIRE_BG } from "./material";
 import { Big, DELA, GOLOS, Num, PIX, Prompt, Seg, shakeAt, Sticker } from "./ui";
 import { Dots, Floor, Rays, World } from "./World";
@@ -28,30 +28,29 @@ const runPh = (t: number) => (t / BEAT) * Math.PI * 2;
 export const runPose = (t: number, s = 1): Pose => ({ run: runPh(t), stride: s, lean: 9, look: [0.85, 0.05 + Math.sin(runPh(t) * 2) * 0.1], tieA: 72 + Math.sin(runPh(t) * 2) * 14, tail: Math.sin(runPh(t)), headR: Math.sin(runPh(t) * 2) * 3, headDy: Math.sin(runPh(t) * 2 + 1) * 8 });
 
 export const Hook: React.FC<{ t: number }> = ({ t }) => {
-  const txt = "сделай крутое видео", n = Math.floor(clamp((t + 0.85) / 2.2) * txt.length);
-  const bad = t > V.hook2.at, slide = clamp((t - 2.15) / 1.15);
+  const bad = t > V.hook2.at, slide = clamp((t - V.hook2.at - 0.1) / 2), end = word("hook2", 3), sw = SC.boom - 0.55;
   return <AbsoluteFill style={{ background: "#CFCFD6" }}>
     <Svg>
       <rect y="1190" width="1080" height="730" fill="#BDBDC6" />
       <Shadow x={bad ? lerp(330, 750, slide) : 540} y={1196} o={0.16} />
-      <Cat x={bad ? lerp(330, 750, slide) : 540} y={1190} k={1.25} parts={BALL} mouth="flat" blink={blinkAt(t, 0.7, 1.55, 2.75)} look={[0, 0]} />
-      {bad && [0, 1, 2].map((i) => { const u = t - 2.9 - i * 0.05; return u > 0 && <rect key={i} x={760 + i * 34 + u * 40 * (i - 1)} y={880 - 160 * u + 520 * u * u} width="24" height="14" fill="#8a8a96" transform={`rotate(${u * 60 + i * 30} ${770 + i * 34} 880)`} />; })}
+      <Cat x={bad ? lerp(330, 750, slide) : 540} y={1190} k={1.25} parts={BALL} mouth="flat" blink={blinkAt(t, 0.9, 2.1, end - 0.3)} look={[0, 0]} />
+      {bad && [0, 1, 2].map((i) => { const u = t - end - i * 0.05; return u > 0 && <rect key={i} x={760 + i * 34 + u * 40 * (i - 1)} y={880 - 160 * u + 520 * u * u} width="24" height="14" fill="#8a8a96" transform={`rotate(${u * 60 + i * 30} ${770 + i * 34} 880)`} />; })}
     </Svg>
     <div style={{ position: "absolute", left: 70, top: 300, width: 940, minHeight: 330, background: "#fff", border: `11px solid ${C.ink}`, borderRadius: "56px 56px 56px 12px", boxSizing: "border-box", padding: "38px 46px", fontFamily: GOLOS, fontWeight: 900, fontSize: 116, lineHeight: 1.08, color: C.ink, boxShadow: `0 16px 0 ${C.ink}`, transform: `translateY(${bad ? -pr(t, V.hook2.at, 0.25, inC) * 800 : 0}px) scale(${1 + 0.02 * hit(t, 0, 5)})` }}>
-      {txt.slice(0, n)}<span style={{ display: "inline-block", width: 12, height: 104, background: C.orange, verticalAlign: "-14px", opacity: Math.sin(t * 11) > -0.3 ? 1 : 0 }} />
+      {hookText(t)}<span style={{ display: "inline-block", width: 12, height: 104, background: C.orange, verticalAlign: "-14px", opacity: Math.sin(t * 11) > -0.3 ? 1 : 0 }} />
     </div>
     {bad && <div style={{ position: "absolute", top: 420, width: 1080, textAlign: "center", fontFamily: "'Liberation Serif','Times New Roman',serif", fontSize: 128, color: "#6b6b78", opacity: pr(t, V.hook2.at + 0.2, 0.5) }}>Крутое видео</div>}
-    {t > 3.2 && <div style={{ position: "absolute", left: 640, top: lerp(1330, 500, pr(t, 3.38, 0.34, inOut)), width: 130, height: 130, borderRadius: 99, background: "rgba(255,255,255,.75)", border: `8px solid ${C.ink}`, transform: `scale(${1.5 - 0.5 * pr(t, 3.2, 0.12)})`, opacity: clamp((t - 3.2) / 0.08) }} />}
+    {t > sw && <div style={{ position: "absolute", left: 640, top: lerp(1330, 500, pr(t, sw + 0.18, 0.34, inOut)), width: 130, height: 130, borderRadius: 99, background: "rgba(255,255,255,.75)", border: `8px solid ${C.ink}`, transform: `scale(${1.5 - 0.5 * pr(t, sw, 0.12)})`, opacity: clamp((t - sw) / 0.08) }} />}
   </AbsoluteFill>;
 };
 
 export const Boom: React.FC<{ t: number }> = ({ t }) => {
-  const land = 4.42, u = clamp((t - 3.72) / (land - 3.72));
+  const land = SC.boom + 0.67, u = clamp((t - SC.boom + 0.03) / 0.7);
   const y = t < land ? lerp(1900, 1290, u) - Math.sin(u * Math.PI) * 330 : 1290;
   const sq = t < land ? 1.22 - 0.2 * u : 1 - wob(t, land, 2.6, 6) * 0.42;
   const [sx, sy] = shakeAt(t, land, 30);
   return <AbsoluteFill>
-    <Svg x={sx} y={sy} z={1.08 + 0.12 * outC(clamp((t - land) / 1.2))} r={lerp(-3, 2, clamp((t - 3.5) / 2))}>
+    <Svg x={sx} y={sy} z={1.08 + 0.12 * outC(clamp((t - land) / 1.2))} r={lerp(-3, 2, clamp((t - SC.boom + 0.25) / 2))}>
       <Rays a={C.yellow} b="#FF9E1B" rot={t * 40} />
       <Floor y={1270} c={C.red} />
       <Shadow x={540} y={1290} k={t < land ? 0.5 + u * 0.6 : 1.25} />
@@ -67,7 +66,7 @@ const PARTS = [["ГЕРОЙ", C.sky], ["СТИЛЬ", C.pink], ["ДВИЖЕНИЕ
 export const Code: React.FC<{ t: number }> = ({ t }) => {
   const no = word("code1", 1), wr = word("code1", 5), code = word("code1", 7);
   const kick = wr - 0.05, k = clamp((t - kick) / 0.4), sc = word("code2", 4), five = word("code2", 7);
-  const flat = t > code + 0.05, exit = clamp((t - 10.98) / 0.27);
+  const flat = t > code + 0.05, exit = clamp((t - SC.hero + 0.27) / 0.27);
   const [sx, sy] = shakeAt(t, code + 0.05, 20);
   const catY = lerp(1300, 648, pr(t, sc - 0.1, 0.38, (p) => back(p, 1.4))), catK = lerp(1.3, 0.72, pr(t, sc - 0.1, 0.38, inOut));
   const catX = t < code ? lerp(-300, 540, pr(t, wr, 0.42, (p) => back(p, 1.2))) : 540;
@@ -77,7 +76,7 @@ export const Code: React.FC<{ t: number }> = ({ t }) => {
       {t > wr - 0.1 && CODE.map((s, i) => { const d = i % 3, sp = [90, 170, 300][d], a = pr(t, wr - 0.1 + i * 0.045, 0.25), y = ((i * 137 + (t - 5) * -sp) % 1560 + 1560) % 1560 + 130;
         return <text key={i} x={[90, 40, -40][d] + rnd(i) * 420} y={y} fontFamily="'JetBrains Mono','DejaVu Sans Mono',monospace" fontWeight="700" fontSize={[34, 46, 66][d]} fill={["#5B4C8A", "#7C68C4", "#8DF0C8"][d]} opacity={a * (d === 2 ? 0.85 : 0.8) * (t > sc ? 0.45 : 1)} style={{ filter: d === 2 ? "blur(1.5px)" : undefined }}>{s.slice(0, Math.floor(a * s.length))}</text>; })}
       {/* кинокамера — не нужна */}
-      {t < kick + 0.5 && <g transform={`translate(${540 + inC(k) * 1100} ${880 - Math.sin(k * Math.PI) * 260}) rotate(${wob(t, 5.75, 3, 5) * 8 + k * 260}) scale(${pop(t, 5.55, 0.35) * 1.25})`}>
+      {t < kick + 0.5 && <g transform={`translate(${540 + inC(k) * 1100} ${880 - Math.sin(k * Math.PI) * 260}) rotate(${wob(t, SC.code + 0.12, 3, 5) * 8 + k * 260}) scale(${pop(t, SC.code - 0.08, 0.35) * 1.25})`}>
         <S d="M-60 150L-150 380M0 150V390M60 150L150 380" w={22} fill="#6D6D7D" />
         <S d={rrect(-190, -70, 300, 220, 30)} fill="#8E8EA3" /><S d="M110 -10L220 -62V142L110 90Z" fill="#5C5C70" />
         {[-125, 35].map((x) => <g key={x} transform={`translate(${x} -150) rotate(${t * 260})`}><S d={ell(0, 0, 82)} fill="#A9A9BC" />{[0, 1, 2].map((q) => <circle key={q} r="19" cx={Math.cos(q * 2.09) * 44} cy={Math.sin(q * 2.09) * 44} fill={C.ink} />)}</g>)}
@@ -90,7 +89,7 @@ export const Code: React.FC<{ t: number }> = ({ t }) => {
       {flat && t < sc + 0.2 && <g opacity={1 - pr(t, sc - 0.1, 0.3)}><circle cx="540" cy="900" r={420 * outExpo(clamp((t - code - 0.05) / 0.4))} fill={C.blue} /></g>}
       <Confetti t={t} at={code + 0.05} y={900} n={40} v={1700} />
       <Cat x={catX} y={catY + exit * 0} k={catK} sq={1 - wob(t, code + 0.05, 3, 6) * 0.3 + (t > sc ? -wob(t, sc + 0.25, 3, 6) * 0.25 : 0)} mouth={t > five ? "smile" : flat ? "open" : "smile"} {...(t < code ? { run: runPh(t), lean: 8 } : {})}
-        look={t > sc ? [Math.sin(t * 2) * 0.3, 0.9] : [0, 0]} armL={flat && t < sc ? [-150, -230] : undefined} armR={flat && t < sc ? [150, -230] : undefined} tail={Math.sin(t * 7)} tieA={wob(t, code, 3, 4) * 40} blink={blinkAt(t, 9.4)} />
+        look={t > sc ? [Math.sin(t * 2) * 0.3, 0.9] : [0, 0]} armL={flat && t < sc ? [-150, -230] : undefined} armR={flat && t < sc ? [150, -230] : undefined} tail={Math.sin(t * 7)} tieA={wob(t, code, 3, 4) * 40} blink={blinkAt(t, sc + 0.6)} />
     </Svg>}
     {/* пять карточек сценария */}
     {t > sc && PARTS.map(([s, c], i) => { const a = sc + 0.12 + i * 0.07, p = pop(t, a, 0.35, 1.5), on = five + i * 0.09, h = hit(t, on, 7), fly = exit * exit;
@@ -125,7 +124,7 @@ export const Hero: React.FC<{ t: number }> = ({ t }) => {
       {t > red && t < red + 0.7 && <g opacity={1 - pr(t, red + 0.3, 0.4)}>{Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * 6.283, r = 180 + 330 * outExpo(clamp((t - red) / 0.5)); return <circle key={i} cx={540 + Math.cos(a) * r} cy={770 + Math.sin(a) * r} r={34 * (1 - pr(t, red, 0.7))} fill={C.orange} stroke={C.ink} strokeWidth="8" />; })}</g>}
       <Cat x={540} y={y} k={1.02} sq={sq} parts={parts} mouth={run ? "teeth" : t > gl + 0.1 ? "smile" : t > cat && t < red ? "o" : t > red ? "smile" : "flat"}
         look={run ? [Math.sin(t * 13) * 0.9, 0.1] : t > cat && t < cat + 0.5 ? [0, 0.9] : t > gl - 0.3 && t < gl ? [0, -0.9] : [Math.sin(t * 2.4) * 0.4, 0]} pupil={run ? 0.55 : t > gl ? 1.1 : 1}
-        blink={blinkAt(t, 12.1, gl + 0.12)} tail={Math.sin(t * (run ? 22 : 6))} {...(run ? { run: runPh(t) * 1.5, stride: 0.75, tieA: Math.sin(t * 26) * 34, headR: Math.sin(t * 24) * 4 } : {})} />
+        blink={blinkAt(t, SC.hero + 0.85, gl + 0.12)} tail={Math.sin(t * (run ? 22 : 6))} {...(run ? { run: runPh(t) * 1.5, stride: 0.75, tieA: Math.sin(t * 26) * 34, headR: Math.sin(t * 24) * 4 } : {})} />
       <Clock t={t} at={late} x={862} y={660 + Math.sin(t * 8) * 14} k={1.1} />
       {run && [0, 1, 2].map((i) => { const u2 = (t * 2.4 + i / 3) % 1; return <path key={i} d="M0 -16Q14 6 0 14Q-14 6 0 -16Z" transform={`translate(${340 - u2 * 110 + i * 14} ${600 - Math.sin(u2 * 3) * 70 + i * 26}) rotate(-40) scale(${1.7 * (1 - u2 * 0.5)})`} fill="#BFEFFF" stroke={C.ink} strokeWidth="5" />; })}
     </Svg>

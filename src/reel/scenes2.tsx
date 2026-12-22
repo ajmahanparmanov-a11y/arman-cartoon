@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill } from "remotion";
 import { Cat, Pose } from "./Cat";
-import { back, C, clamp, hit, inC, inOut, keys, lerp, outC, outExpo, pop, pr, rnd, SC, V, wob, word } from "./lib";
+import { back, C, clamp, hit, hookText, inC, inOut, keys, lerp, outC, outExpo, pop, pr, rnd, SC, V, wob, word } from "./lib";
 import { ell, Ln, rrect, S } from "./material";
 import { BALL, blinkAt, Clock, Confetti, runPose, Shadow, styleSegs, Svg } from "./scenes1";
 import { Big, DELA, GOLOS, Num, Prompt, Seg, shakeAt, Sticker, typed } from "./ui";
@@ -16,14 +16,14 @@ export const Move: React.FC<{ t: number }> = ({ t }) => {
   const G = 1030, cr = word("move1", 4), jump = word("move2", 0) + 0.02, land = word("move2", 4) + 0.1, u = clamp((t - jump) / (land - jump));
   const arc = (q: number) => [lerp(320, 660, q), G - Math.sin(q * Math.PI) * 270];
   // сначала — скучный прыжок без замаха
-  const h1 = clamp((t - 26.75) / 0.8), dull = t < cr - 0.12;
+  const h1 = clamp((t - SC.move - 0.45) / 0.8), dull = t < cr - 0.12;
   let pose: Pose;
   if (dull) pose = { x: 320, y: G - (h1 < 0.5 ? h1 : 1 - h1) * 170, mouth: "flat", look: [0, 0] };
   else if (t < jump) { const c = pr(t, cr - 0.12, 0.35, outC), tr = clamp((t - cr) / (jump - cr)); pose = { x: 320 - c * 14 + Math.sin(t * 80) * 3 * tr, y: G, crouch: c, sq: 1 - c * 0.3 - tr * 0.06, lean: -c * 12, look: [0.9, -0.5], mouth: "teeth", armL: [-170, -70], armR: [-20, -60], tail: Math.sin(t * 30) * tr, pupil: 0.8 }; }
   else if (t < land) { const [x, y] = arc(u); pose = { x, y, sq: 1.28 - 0.18 * Math.sin(u * Math.PI), rot: lerp(24, 128, inOut(u)) - 60 * u, mouth: "open", look: [0.8, u > 0.5 ? 0.8 : -0.6], armL: [-205, -270], armR: [205, -290], tieA: lerp(-40, 170, u), tail: 1 - 2 * u }; }
   else { const e = t - land; const sq = e < 0.42 ? 0.2 + 0.03 * Math.sin(e * 60) * Math.exp(-9 * e) : 1 + wob(t, land + 0.42, 2.6, 4.5) * 0.45 - 0.8 * Math.exp(-(e - 0.42) * 26); pose = { x: 660, y: G, sq, mouth: e < 0.42 ? "dizzy" : "smile", dizzy: e < 0.75 ? 0.5 + e : 0, look: [-0.3, 0], tieA: wob(t, land + 0.42, 3, 4) * 60, tail: wob(t, land + 0.4, 3, 3), armL: e > 0.42 ? [-140, -170 - 60 * hit(t, land + 0.42, 3)] : undefined, armR: e > 0.42 ? [140, -170 - 60 * hit(t, land + 0.42, 3)] : undefined }; }
   const [sx, sy] = shakeAt(t, land, 38);
-  const z = keys(t, [[26.25, 1.06], [cr, 1.02], [jump - 0.05, 1.12], [jump + 0.3, 1], [land, 1.02], [land + 0.12, 1.14], [land + 1.2, 1.04]]);
+  const z = keys(t, [[SC.move, 1.06], [cr, 1.02], [jump - 0.05, 1.12], [jump + 0.3, 1], [land, 1.02], [land + 0.12, 1.14], [land + 1.2, 1.04]]);
   const cx = keys(t, [[cr, 0], [jump, 80], [land, -40], [land + 1.4, -20]]);
   return <AbsoluteFill>
     <Svg x={sx + cx} y={sy} z={z} r={wob(t, land, 3, 6) * 1.6}>
@@ -37,7 +37,7 @@ export const Move: React.FC<{ t: number }> = ({ t }) => {
     </Svg>
     <Num n="3" t={t} at={V.move1.at} out={SC.crash - 0.2} x={104} y={330} c={C.red} />
     <Big s="ДВИЖЕНИЕ" t={t} at={word("move1", 1)} y={278} x={72} size={108} color="#fff" out={SC.crash - 0.2} />
-    <Sticker s="СКУЧНО" t={t} at={26.85} out={cr - 0.15} x={740} y={640} c="#D5D5DD" rot={-6} size={52} />
+    <Sticker s="СКУЧНО" t={t} at={SC.move + 0.6} out={cr - 0.15} x={740} y={640} c="#D5D5DD" rot={-6} size={52} />
     <Sticker s="ЗАМАХ" t={t} at={cr} out={jump + 0.1} x={730} y={640} c="#fff" rot={6} size={78} />
     <Sticker s="ШЛЁП!" t={t} at={land} x={300} y={600} c={C.red} tc="#fff" rot={-9} size={92} />
     <Prompt t={t} segs={[STYLE_SEG, MOVE]} shake={hit(t, land, 9) * 14} />
@@ -45,7 +45,7 @@ export const Move: React.FC<{ t: number }> = ({ t }) => {
 };
 
 const cracks = Array.from({ length: 13 }, (_, i) => { const a = (i / 13) * 6.283 + rnd(i) * 0.3; let r = 40, d = `M${Math.cos(a) * r} ${Math.sin(a) * r}`; const pts: number[][] = []; for (let k = 0; k < 5; k++) { r += 110 + rnd(i * 7 + k) * 130; const b = a + (rnd(i * 3 + k) - 0.5) * 0.34; pts.push([Math.cos(b) * r, Math.sin(b) * r]); d += `L${pts[k].map((v) => v.toFixed(0)).join(" ")}`; } return { d, pts }; });
-export const HIT = 17.5 * SC.boom / 2, BREAK = 18.25 * SC.boom / 2;
+export const HIT = SC.hit, BREAK = SC.brk;
 export const Crash: React.FC<{ t: number }> = ({ t }) => {
   const run = clamp((t - SC.crash + 0.1) / (HIT - SC.crash + 0.1)), z = t < HIT ? lerp(0.16, 1.95, Math.pow(run, 2.6)) : 1.95;
   const slide = pr(t, HIT + 0.45, 0.85, inC), [sx, sy] = shakeAt(t, HIT, 60, 6), [bx, by] = shakeAt(t, BREAK, 40, 8), grow = outExpo(clamp((t - HIT) / 0.35)), fall = Math.max(0, t - BREAK);
@@ -108,14 +108,14 @@ const ALL: [string, string, string][] = [
   ["", "Сделай мультик на Remotion.", "#E4E4EC"], ["Герой:", "рыжий кот в огромных очках, вечно опаздывает.", "#9FE2FF"], ["Стиль:", "плоский мультик, толстый контур, яркие цвета.", "#FFB3D1"],
   ["Движение:", "замах перед прыжком, при ударе сплющивается.", "#FFE07A"], ["Хук:", "в первую секунду кот врезается в экран.", "#FFB0A5"], ["Формат:", "1080×1920, 30 секунд, музыка и субтитры.", "#CDBBFF"],
 ];
-export const SHUT = 22 * SC.boom / 2;
+export const SHUT = SC.shut;
 export const Full: React.FC<{ t: number }> = ({ t }) => {
   const g = pr(t, SC.full - 0.05, 0.42, (p) => back(p, 1.3)), top = lerp(1140, 585, g), h = lerp(272, 832, g), sh = hit(t, SHUT, 7);
   const out = pr(t, SC.iter - 0.22, 0.24, inC), up = pop(t, SC.full + 0.3, 0.45, 2), wink = t > SHUT + 0.4;
   return <AbsoluteFill>
     <Svg><Rays a={C.sky} b="#8FDFFF" rot={t * 9} cy={700} n={16} /></Svg>
     <div style={{ position: "absolute", inset: 0, transform: `translateY(${-out * 1900}px) scale(${1 - sh * 0.09}) rotate(${Math.sin(t * 1.1) * 0.5}deg)` }}>
-      <Svg><Cat x={540 + Math.sin(t * 1.3) * 26} y={lerp(1250, 893, up)} k={1.02} mouth={wink ? "open" : "smile"} open={0.8} look={[Math.sin(t * 1.3) * 0.5, 0.75]} blink={blinkAt(t, 40.6, 42.4, 44)} tail={Math.sin(t * 6)} headR={Math.sin(t * 2.6) * 4} pupil={1.05} /></Svg>
+      <Svg><Cat x={540 + Math.sin(t * 1.3) * 26} y={lerp(1250, 893, up)} k={1.02} mouth={wink ? "open" : "smile"} open={0.8} look={[Math.sin(t * 1.3) * 0.5, 0.75]} blink={blinkAt(t, SHUT - 0.6, SHUT + 1.2, SHUT + 2.7)} tail={Math.sin(t * 6)} headR={Math.sin(t * 2.6) * 4} pupil={1.05} /></Svg>
       <div style={{ position: "absolute", left: 60, width: 960, top, height: h, background: "#fff", border: `12px solid ${C.ink}`, borderRadius: 48, boxSizing: "border-box", boxShadow: `0 18px 0 ${C.ink}`, padding: "44px 36px 20px", overflow: "hidden" }}>
         {ALL.map(([k, s, c], i) => { const a = SC.full - 0.02 + i * 0.075, p = pop(t, a, 0.3, 1.6); return <div key={i} style={{ fontFamily: GOLOS, fontWeight: 700, fontSize: 42, lineHeight: 1.2, color: C.ink, background: c, borderRadius: 20, padding: "7px 18px 10px", marginBottom: 10, transform: `translateX(${(1 - p) * -1000}px)` }}>{k && <span style={{ fontWeight: 900 }}>{k} </span>}{s}</div>; })}
       </div>
@@ -128,7 +128,7 @@ export const Full: React.FC<{ t: number }> = ({ t }) => {
   </AbsoluteFill>;
 };
 
-export const DROP = 27 * SC.boom / 2;
+export const DROP = SC.drop;
 export const Iter: React.FC<{ t: number }> = ({ t }) => {
   const f = V.iter2.at, q = V.iter3.at, dr = DROP - 0.3, G = 1250, fun = t >= f, fast = t >= q, sq = t < DROP ? 1 : 0.24 + wob(t, DROP, 3, 5) * 0.08;
   const [sx, sy] = shakeAt(t, DROP, 62, 6), wY = t < dr ? -500 : t < DROP ? lerp(-500, 0, inC((t - dr) / 0.3)) : -Math.abs(wob(t, DROP, 1.6, 7)) * 60;
@@ -161,23 +161,23 @@ export const Iter: React.FC<{ t: number }> = ({ t }) => {
 
 const IDEAS: [string, number, number, string, number][] = [["пельмень-ниндзя", 380, 590, "#fff", -5], ["бабушка на скейте", 690, 698, C.pink, 4], ["грустный кактус", 365, 806, C.yellow, 5]];
 export const Cta: React.FC<{ t: number }> = ({ t }) => {
-  const who = word("cta", 5), alarm = 54.2, go = 54.72, G = 1370, x = t < go ? 540 : 540 - 70 * pr(t, go, 0.16) + 1200 * inC(clamp((t - go - 0.14) / 0.42));
-  const gr = pr(t, 55.12, 0.32, inOut), fall = clamp((t - 55.25) / 0.38), by = lerp(-300, 1190, fall * fall), landT = 55.63, zz = 1 + 0.02 * Math.sin(t * 1.7);
+  const who = word("cta", 5), e = SC.end - 56.25, alarm = e + 54.2, go = e + 54.72, G = 1370, x = t < go ? 540 : 540 - 70 * pr(t, go, 0.16) + 1200 * inC(clamp((t - go - 0.14) / 0.42));
+  const gr = pr(t, e + 55.12, 0.32, inOut), fall = clamp((t - e - 55.25) / 0.38), by = lerp(-300, 1190, fall * fall), landT = e + 55.63, zz = 1 + 0.02 * Math.sin(t * 1.7);
   return <AbsoluteFill>
     <Svg z={zz}>
       <rect x="-100" y="-100" width="1300" height="2200" fill={C.blue} /><Dots c="#234AD8" t={t} /><Floor y={G - 24} c="#1B2FA8" />
-      {t < 55.4 && <><Shadow x={x} y={G} k={1.1} />
+      {t < e + 55.4 && <><Shadow x={x} y={G} k={1.1} />
         <Cat x={x} y={G} k={0.9} {...(t > go + 0.14 ? { ...runPose(t * 1.7), lean: 18, mouth: "teeth" as const } : t > alarm ? { mouth: "teeth" as const, pupil: 0.4, eye: 1.12, look: [0.9, -0.2] as [number, number], armL: [-150, -330] as [number, number], armR: [150, -330] as [number, number], headR: Math.sin(t * 50) * 3, lean: t > go ? -14 : 0, tieA: Math.sin(t * 40) * 20 }
-          : { mouth: "open" as const, open: 0.75 + 0.25 * Math.sin(t * 18), look: [0, t > who ? -0.7 : 0] as [number, number], armR: [165, -340 + Math.sin(t * 16) * 34] as [number, number], tail: Math.sin(t * 6), headR: Math.sin(t * 4) * 4 })} blink={blinkAt(t, 52.4, 53.4)} sq={1 - wob(t, SC.cta, 3, 6) * 0.2} /></>}
-      {t < 55.2 && <Clock t={t} at={alarm} x={905} y={1010} k={0.9} />}
-      {t < 53.1 && t > V.cta.at && <g transform={`translate(540 640) scale(${pop(t, V.cta.at + 0.05, 0.35, 3) * (1 - pr(t, who - 0.25, 0.18))}) rotate(${wob(t, V.cta.at + 0.2, 3, 4) * 14})`}><S d="M-92 -130H92Q104 -130 104 -116V140L0 58L-104 140V-116Q-104 -130 -92 -130Z" fill={C.yellow} o={14} /><g transform={`scale(${pop(t, word("cta", 1), 0.3, 3)})`}><path d="M-46 -34L-12 2L50 -72" stroke={C.ink} strokeWidth="24" fill="none" strokeLinecap="round" strokeLinejoin="round" /></g></g>}
+          : { mouth: "open" as const, open: 0.75 + 0.25 * Math.sin(t * 18), look: [0, t > who ? -0.7 : 0] as [number, number], armR: [165, -340 + Math.sin(t * 16) * 34] as [number, number], tail: Math.sin(t * 6), headR: Math.sin(t * 4) * 4 })} blink={blinkAt(t, SC.cta + 0.85, who + 0.3)} sq={1 - wob(t, SC.cta, 3, 6) * 0.2} /></>}
+      {t < e + 55.2 && <Clock t={t} at={alarm} x={905} y={1010} k={0.9} />}
+      {t < who && t > V.cta.at && <g transform={`translate(540 640) scale(${pop(t, V.cta.at + 0.05, 0.35, 3) * (1 - pr(t, who - 0.25, 0.18))}) rotate(${wob(t, V.cta.at + 0.2, 3, 4) * 14})`}><S d="M-92 -130H92Q104 -130 104 -116V140L0 58L-104 140V-116Q-104 -130 -92 -130Z" fill={C.yellow} o={14} /><g transform={`scale(${pop(t, word("cta", 1), 0.3, 3)})`}><path d="M-46 -34L-12 2L50 -72" stroke={C.ink} strokeWidth="24" fill="none" strokeLinecap="round" strokeLinejoin="round" /></g></g>}
     </Svg>
     <Big s="СОХРАНИ" t={t} at={V.cta.at} out={who - 0.2} y={280} size={140} color={C.yellow} />
-    <Big s="КТО ТВОЙ" t={t} at={who} out={55.0} y={225} size={112} /><Big s="ГЕРОЙ?" t={t} at={word("cta", 7)} out={55.0} y={350} size={150} color={C.yellow} />
-    {IDEAS.map(([s, ix, iy, c, r], i) => <Sticker key={s} s={s} t={t} at={who + 0.42 + i * 0.3} out={55 + i * 0.03} x={ix} y={iy + Math.sin(t * 3 + i) * 7} c={c} rot={r} size={52} />)}
+    <Big s="КТО ТВОЙ" t={t} at={who} out={e + 55} y={225} size={112} /><Big s="ГЕРОЙ?" t={t} at={word("cta", 7)} out={e + 55} y={350} size={150} color={C.yellow} />
+    {IDEAS.map(([s, ix, iy, c, r], i) => <Sticker key={s} s={s} t={t} at={who + 0.42 + i * 0.3} out={e + 55 + i * 0.03} x={ix} y={iy + Math.sin(t * 3 + i) * 7} c={c} rot={r} size={52} />)}
     {gr > 0 && <AbsoluteFill style={{ clipPath: `inset(0 0 0 ${(1 - gr) * 100}%)` }}><Svg><rect width="1080" height="1920" fill="#CFCFD6" /><rect y="1190" width="1080" height="730" fill="#BDBDC6" /><Shadow x={540} y={1196} o={0.16 * fall} />
       <Cat x={540} y={by} k={1.25} parts={BALL} mouth="flat" sq={t < landT ? 1.1 : 1 - wob(t, landT, 2.6, 7) * 0.4} /></Svg>
-      <div style={{ position: "absolute", left: 70, top: 300, width: 940, minHeight: 330, background: "#fff", border: `11px solid ${C.ink}`, borderRadius: "56px 56px 56px 12px", boxSizing: "border-box", boxShadow: `0 16px 0 ${C.ink}`, transform: `scale(${pop(t, 55.7, 0.35, 1.6)})`, transformOrigin: "0 100%", padding: "38px 46px", fontFamily: GOLOS, fontWeight: 900, fontSize: 116, lineHeight: 1.08, color: C.ink }}>{"сделай крутое видео".slice(0, Math.max(0, Math.floor(((t - SC.end + 0.85) / 2.2) * 19)))}<span style={{ display: "inline-block", width: 12, height: 104, background: C.orange, verticalAlign: "-14px" }} /></div></AbsoluteFill>}
+      <div style={{ position: "absolute", left: 70, top: 300, width: 940, minHeight: 330, background: "#fff", border: `11px solid ${C.ink}`, borderRadius: "56px 56px 56px 12px", boxSizing: "border-box", boxShadow: `0 16px 0 ${C.ink}`, transform: `scale(${pop(t, e + 55.7, 0.35, 1.6)})`, transformOrigin: "0 100%", padding: "38px 46px", fontFamily: GOLOS, fontWeight: 900, fontSize: 116, lineHeight: 1.08, color: C.ink }}>{hookText(t - SC.end)}<span style={{ display: "inline-block", width: 12, height: 104, background: C.orange, verticalAlign: "-14px" }} /></div></AbsoluteFill>}
   </AbsoluteFill>;
 };
 export { styleSegs, Clock, Confetti };

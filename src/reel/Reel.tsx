@@ -21,12 +21,12 @@ const At: React.FC<{ children: React.ReactNode; style?: React.CSSProperties; on:
 export const Reel: React.FC<{ audio?: boolean }> = ({ audio = true }) => {
   useFonts();
   const t = useCurrentFrame() / useVideoConfig().fps;
-  const sw = pr(t, 3.45, 0.3, inOut), slam = pr(t, SC.code - 0.16, 0.16, inC), down = pr(t, SC.hero - 0.25, 0.3, inOut);
+  const sw = pr(t, SC.boom - 0.3, 0.3, inOut), slam = pr(t, SC.code - 0.16, 0.16, inC), down = pr(t, SC.hero - 0.25, 0.3, inOut);
   const w1 = pr(t, SC.style - 0.14, 0.28, inOut), punch = 1 + 0.35 * (1 - outExpo(clamp((t - SC.move) / 0.35))), whip = pr(t, SC.crash - 0.15, 0.27, inOut), side = pr(t, SC.cta - 0.12, 0.26, inOut);
   return <AbsoluteFill style={{ background: "#1D1230", overflow: "hidden" }}>
     <Defs seed={Math.floor(t * 12)} />
-    <At on={t < 3.76} style={{ transform: `translateY(${-sw * 1920}px)` }}><Hook t={t} /></At>
-    <At on={t >= 3.45 && t < SC.code} style={{ transform: `translateY(${(1 - sw) * 1920}px)` }}><Boom t={t} /></At>
+    <At on={t < SC.boom + 0.01} style={{ transform: `translateY(${-sw * 1920}px)` }}><Hook t={t} /></At>
+    <At on={t >= SC.boom - 0.3 && t < SC.code} style={{ transform: `translateY(${(1 - sw) * 1920}px)` }}><Boom t={t} /></At>
     <At on={t >= SC.code - 0.16 && t < SC.hero + 0.06} style={{ transform: `translateY(${(slam - 1) * 1920 - down * 1920}px)` }}><Code t={t} /></At>
     <At on={t >= SC.hero - 0.25 && t < SC.style + 0.16} style={{ transform: `translateY(${(1 - down) * 1920}px)` }}><Hero t={t} /></At>
     <At on={t >= SC.style - 0.14 && t < SC.move} style={{ clipPath: w1 < 1 ? wipe(w1) : undefined }}><StyleScene t={t} /></At>

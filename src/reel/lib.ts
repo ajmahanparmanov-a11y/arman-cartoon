@@ -6,6 +6,9 @@ export const V = tl.voice;
 /** Абсолютное время i-го слова реплики */
 export const word = (k: keyof typeof V, i: number) => V[k].at + (V[k].words[i][1] as number);
 
+/** Печать первого промта: общая для начала и конца, чтобы петля сошлась */
+export const hookText = (t: number) => "сделай крутое видео".slice(0, Math.max(0, Math.floor(Math.min(1, (t + 1) / 3.2) * 19)));
+
 export const C = {
   ink: "#1D1230", orange: "#FF7A1F", dark: "#D4430C", cream: "#FFEBD2", red: "#E8264F", pink: "#FF8FB8",
   blue: "#2F5BF2", sky: "#6FD3FF", yellow: "#FFCB1F", violet: "#7A3FF2", green: "#12B886", white: "#FFFFFF",
