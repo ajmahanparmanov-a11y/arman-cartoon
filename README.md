@@ -81,6 +81,6 @@ Note that for some entities a company license is needed. [Read the terms here](h
 
 ## Второй рил: «Почему у тебя только 300 просмотров»
 
-Композиция `Views300`, 48 секунд. Сцены в `src/views/`, текст, голос и партитура в `audio/views300/`.
+Композиция `Views300`, 56 секунд. Сцены в `src/views/`, текст, голос и партитура в `audio/views300/`.
 Звук: `npm run audio:views`, рендер: `npm run render:views`, кадры: `COMP=Views300 node tools/shots.mjs out/list.png 6 1 5 10`.
 Своя озвучка: положи запись в `audio/views300/voiceover.flac`, запусти `python3 audio/align.py audio/views300`, затем `npm run audio:views`. Сцены сами подстроятся под длину реплик.
