@@ -28,7 +28,8 @@ export const Num: React.FC<{ n: string; t: number; at: number; out: number; x: n
 };
 
 /** Субтитры: группы по 2–4 слова, активное слово подсвечено */
-const chunks = Object.values(V).flatMap((v) => {
+type Voice = Record<string, { at: number; dur: number; words: (string | number)[][] }>;
+const makeChunks = (VV: Voice) => Object.values(VV).flatMap((v) => {
   const w = v.words as [string, number][], out: { a: number; b: number; w: { s: string; t: number }[] }[] = [];
   let cur: { s: string; t: number }[] = [];
   w.forEach(([s, t], i) => {
@@ -40,7 +41,7 @@ const chunks = Object.values(V).flatMap((v) => {
   out.forEach((c, i) => { if (!c.b) c.b = out[i + 1].a; });
   return out;
 });
-export const Captions: React.FC<{ t: number }> = ({ t }) => {
+export const makeCaptions = (VV: Voice): React.FC<{ t: number }> => { const chunks = makeChunks(VV); return function Caps({ t }) {
   const c = chunks.filter((q) => t >= q.a && t < q.b).pop();
   if (!c) return null;
   const s = 0.86 + 0.14 * pop(t, c.a, 0.18, 2.4);
@@ -48,7 +49,8 @@ export const Captions: React.FC<{ t: number }> = ({ t }) => {
     {c.w.map((w, i) => { const on = t >= w.t && (i === c.w.length - 1 || t < c.w[i + 1].t);
       return <span key={i} style={{ color: on ? C.yellow : "#fff", WebkitTextStroke: `16px ${C.ink}`, paintOrder: "stroke fill", display: "inline-block", marginRight: i < c.w.length - 1 ? 24 : 0, transform: on ? "scale(1.06)" : undefined }}>{w.s.replace(/[«»]/g, "")}</span>; })}
   </div>;
-};
+}; };
+export const Captions = makeCaptions(V);
 
 export type Seg = { s: string; at: number; c: string; cps?: number };
 export const typed = (g: Seg, t: number) => g.s.slice(0, Math.max(0, Math.floor((t - g.at) * (g.cps ?? 34))));

@@ -2,7 +2,8 @@
 Нужны sherpa-onnx и модель распознавания в VOICE_MODELS (см. tts.py)."""
 from tts import *
 import json, re, difflib
-H=os.path.dirname(os.path.abspath(__file__)); L=json.load(open(H+'/lines.json')); x,sr=sf.read(H+'/voiceover.flac',dtype='float32'); r=asr()
+H=os.path.abspath(sys.argv[1]) if len(sys.argv)>1 else os.path.dirname(os.path.abspath(__file__));  # папка ролика
+L=json.load(open(H+'/lines.json')); x,sr=sf.read(H+'/voiceover.flac',dtype='float32'); r=asr()
 norm=lambda w: re.sub(r'[^а-я0-9]','',w.lower().replace('ё','е')).replace('30','тридцать')
 hop=int(.005*sr); HT=hop/sr; e=np.array([np.sqrt((x[i:i+hop]**2).mean()) for i in range(0,len(x)-hop,hop)]); e=np.convolve(e,np.ones(5)/5,'same')
 # распознаём перекрывающимися окнами между паузами

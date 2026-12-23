@@ -2,7 +2,8 @@
 from tts import *
 import json, re, difflib, os
 from scipy.signal import resample_poly, butter, sosfilt
-H=os.path.dirname(os.path.abspath(__file__)); L=json.load(open(H+'/lines.json')); v=tts('dmitri'); r=asr()
+H=os.path.abspath(sys.argv[1]) if len(sys.argv)>1 else os.path.dirname(os.path.abspath(__file__));  # папка ролика
+L=json.load(open(H+'/lines.json')); v=tts('dmitri'); r=asr()
 os.makedirs(H+'/voice',exist_ok=True); out={}
 norm=lambda w: re.sub(r'[^а-яa-z0-9]','',w.lower().replace('ё','е'))
 for k,(say_t,cap) in L.items():

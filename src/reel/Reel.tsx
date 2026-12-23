@@ -12,11 +12,11 @@ import { BREAK, Crash, Cta, Format, Full, Iter, Move, Shards } from "./scenes2";
 import { Captions } from "./ui";
 
 export const REEL_SECONDS = SC.end;
-const useFonts = () => {
+export const useFonts = () => {
   const [h] = useState(() => delayRender("fonts"));
   useEffect(() => { Promise.all(["400 40px 'Dela Gothic One'", "900 40px 'Golos Text Variable'", "700 40px 'Golos Text Variable'", "700 40px 'Pixelify Sans'"].map((f) => document.fonts.load(f, "Жя 1a"))).then(() => continueRender(h)); }, [h]);
 };
-const At: React.FC<{ children: React.ReactNode; style?: React.CSSProperties; on: boolean }> = ({ children, style, on }) => (on ? <AbsoluteFill style={{ overflow: "hidden", ...style }}>{children}</AbsoluteFill> : null);
+export const At: React.FC<{ children: React.ReactNode; style?: React.CSSProperties; on: boolean }> = ({ children, style, on }) => (on ? <AbsoluteFill style={{ overflow: "hidden", ...style }}>{children}</AbsoluteFill> : null);
 
 export const Reel: React.FC<{ audio?: boolean }> = ({ audio = true }) => {
   useFonts();

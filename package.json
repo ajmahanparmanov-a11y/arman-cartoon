@@ -8,6 +8,8 @@
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
     "audio": "python3 audio/timeline.py && python3 audio/mix.py && ffmpeg -v error -y -i audio/mix_raw.wav -af loudnorm=I=-14:TP=-1.5:LRA=9 -ar 48000 -c:a aac -b:a 256k public/reel-mix.m4a",
+    "audio:views": "python3 audio/views300/timeline.py && python3 audio/views300/mix.py && ffmpeg -v error -y -i audio/views300/mix_raw.wav -af loudnorm=I=-14:TP=-1.5:LRA=9 -ar 48000 -c:a aac -b:a 256k public/views-mix.m4a",
+    "render:views": "remotion render src/index.ts Views300 out/views.mp4 --codec=h264 --crf=18 --color-space=bt709 --pixel-format=yuv420p",
     "render": "remotion render src/index.ts Reel out/reel.mp4 --codec=h264 --crf=18 --color-space=bt709 --pixel-format=yuv420p",
     "shots": "node tools/shots.mjs"
   },
