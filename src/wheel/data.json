@@ -1,0 +1,89 @@
+{
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "bpm": 120,
+  "introSec": 10,
+  "blockSec": 16,
+  "finaleSec": 10,
+  "wheel": [
+    { "name": "ПОМПЕИ", "year": "79", "icon": "volcano", "color": "#e0533a" },
+    { "name": "ЧУМА", "year": "1347", "icon": "skull", "color": "#5b5f7a" },
+    { "name": "ЛИССАБОН", "year": "1755", "icon": "quake", "color": "#f2a33a" },
+    { "name": "КРАКАТАУ", "year": "1883", "icon": "volcano", "color": "#b83a4a" },
+    { "name": "ТУНГУСКА", "year": "1908", "icon": "meteor", "color": "#3a8f6a" },
+    { "name": "ТИТАНИК", "year": "1912", "icon": "ship", "color": "#3a6fb8" },
+    { "name": "ЧЕРНОБЫЛЬ", "year": "1986", "icon": "rad", "color": "#d6c23a" },
+    { "name": "ЦУНАМИ", "year": "2004", "icon": "wave", "color": "#2aa6c4" },
+    { "name": "ЧЕЛЯБИНСК", "year": "2013", "icon": "meteor", "color": "#7a4ab8" },
+    { "name": "???", "year": "", "icon": "mystery", "color": "#2a2a35" }
+  ],
+  "spin1": { "from": 0.5, "to": 5.8, "turns": 5, "land": 2 },
+  "spin2": { "from": 6.0, "to": 9.6, "turns": 6, "land": 9 },
+  "start": { "health": 100, "breath": 30, "water": 50, "shelter": 50 },
+  "blocks": [
+    {
+      "hours": "0–6 ЧАСОВ",
+      "clock": [9, 40],
+      "captions": ["Город трясёт несколько минут", "Свечи в церквях падают — начинаются пожары"],
+      "question": "КУДА БЕЖАТЬ?",
+      "options": [
+        { "text": "К реке, на площадь", "ok": false, "verdict": "ЦУНАМИ" },
+        { "text": "Вверх, на холм", "ok": true, "verdict": "ВЕРНО" },
+        { "text": "Остаться в церкви", "ok": false, "verdict": "ОБРУШЕНИЕ" }
+      ],
+      "after": { "health": 90, "breath": 20, "water": 40, "shelter": 30 },
+      "fact": "Море отступило, а через ~40 минут пришла волна и смыла набережную"
+    },
+    {
+      "hours": "6–12 ЧАСОВ",
+      "clock": [15, 40],
+      "captions": ["Пожары охватывают весь центр", "Дым и пепел — нечем дышать"],
+      "question": "КАК СПАСТИСЬ ОТ ОГНЯ?",
+      "options": [
+        { "text": "Спрятаться в подвале", "ok": false, "verdict": "ДЫМ" },
+        { "text": "Тушить вёдрами", "ok": false, "verdict": "ОГОНЬ" },
+        { "text": "Уйти за город, мокрая ткань на лицо", "ok": true, "verdict": "ВЕРНО" }
+      ],
+      "after": { "health": 85, "breath": 60, "water": 25, "shelter": 20 },
+      "fact": "Лиссабон горел пять дней"
+    },
+    {
+      "hours": "12–18 ЧАСОВ",
+      "clock": [21, 40],
+      "captions": ["Ночь. Холодно. Толчки не прекращаются", "Воды почти не осталось"],
+      "question": "ГДЕ ВЗЯТЬ ВОДУ?",
+      "options": [
+        { "text": "У акведука", "ok": true, "verdict": "ВЕРНО" },
+        { "text": "Из реки Тежу", "ok": false, "verdict": "СОЛЁНАЯ" },
+        { "text": "Вернуться домой", "ok": false, "verdict": "НОВЫЙ ТОЛЧОК" }
+      ],
+      "after": { "health": 80, "breath": 60, "water": 90, "shelter": 20 },
+      "fact": "Акведук Агуаш-Ливреш пережил землетрясение и стоит до сих пор"
+    },
+    {
+      "hours": "18–24 ЧАСА",
+      "clock": [3, 40],
+      "captions": ["Утро 2 ноября. Город в руинах", "По руинам бродят мародёры"],
+      "question": "ЧТО ДАЛЬШЕ?",
+      "options": [
+        { "text": "Укрыться в уцелевшей церкви", "ok": false, "verdict": "ОБРУШЕНИЕ" },
+        { "text": "Искать вещи в руинах", "ok": false, "verdict": "МАРОДЁРЫ" },
+        { "text": "Идти в лагерь, где раздают хлеб", "ok": true, "verdict": "ВЕРНО" }
+      ],
+      "after": { "health": 85, "breath": 70, "water": 80, "shelter": 80 },
+      "fact": "Город отстроили домами с деревянным каркасом-«клеткой» — одними из первых антисейсмических в Европе"
+    }
+  ],
+  "sfx": {
+    "intro": [[0.3, "slam"], [5.8, "land"], [6.5, "stamp"], [7.0, "stamp"], [7.5, "stamp"], [7.7, "portal"], [8.7, "fall"], [9.3, "thud"], [9.4, "bells_calm"]],
+    "blockCommon": [[0.05, "card"], [7.0, "question"], [7.2, "pop"], [7.5, "pop"], [7.8, "pop"], [8.4, "tick"], [9.2, "tick"], [10.0, "tick"], [10.8, "tick_hi"], [11.0, "reveal"]],
+    "blocks": [
+      [[1.3, "quake"], [1.4, "bells_chaos"], [2.6, "crash"], [3.6, "crash"], [3.9, "crowd"], [5.0, "crash_big"], [12.3, "run"], [13.0, "whoosh"], [13.3, "sea_suck"], [14.0, "wave"], [15.0, "whoosh"]],
+      [[1.3, "fire"], [2.2, "crash"], [4.2, "cough"], [5.4, "cough"], [12.3, "fire_far"], [12.6, "steps"]],
+      [[1.3, "night"], [2.5, "quake_small"], [2.7, "crash_big"], [4.0, "whoosh"], [4.3, "shiver"], [12.3, "whoosh"], [12.8, "water"], [13.6, "gulp"], [14.0, "gulp"]],
+      [[1.3, "dawn_wind"], [4.2, "looters"], [12.3, "whoosh"], [12.8, "camp"], [14.0, "bread"]]
+    ],
+    "finale": [[0.1, "win"], [1.2, "stamp"], [3.0, "memorial"], [5.6, "whoosh"], [9.6, "land"], [9.7, "slam"]]
+  }
+}

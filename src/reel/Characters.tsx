@@ -23,9 +23,10 @@ export type Pose = {
   pack?: boolean;
   squash?: number;
   eyesGlow?: number;
+  cloth?: boolean; // wet cloth over mouth and nose
 };
 
-type Style = "cap" | "ponytail" | "beanie" | "zombieA" | "zombieB" | "zombieC";
+export type Style = "cap" | "ponytail" | "beanie" | "zombieA" | "zombieB" | "zombieC" | "tricorn" | "bonnet" | "hood";
 
 type Palette = {
   skin: string;
@@ -43,6 +44,9 @@ const PAL: Record<Style, Palette> = {
   zombieA: { skin: "#93c46c", top: "#6d5c8f", pants: "#4d4a63", shoes: "#3a3340", hair: "#2f3a24", hat: "#000" },
   zombieB: { skin: "#7fb59a", top: "#a0574a", pants: "#3d4a5c", shoes: "#2e2e2e", hair: "#46352a", hat: "#000" },
   zombieC: { skin: "#a7c25a", top: "#4f7a8f", pants: "#5b4a3a", shoes: "#2e2e2e", hair: "#1f1f1f", hat: "#000" },
+  tricorn: { skin: "#f0c8a0", top: "#7a4a2a", pants: "#d8c8a0", shoes: "#2a2a35", hair: "#e8e4dc", hat: "#2a2a35" },
+  bonnet: { skin: "#e8b48c", top: "#b8323c", pants: "#5a3a5a", shoes: "#3a2a20", hair: "#5a2f1c", hat: "#fbf6ea" },
+  hood: { skin: "#c49070", top: "#3a3440", pants: "#2e2a30", shoes: "#1e1e22", hair: "#1e1e22", hat: "#2a2630" },
 };
 
 const isZ = (s: Style) => s.startsWith("zombie");
@@ -279,6 +283,30 @@ const HairTop: React.FC<{ style: Style; pal: Palette }> = ({ style, pal }) => {
       </g>
     );
   }
+  if (style === "tricorn") {
+    return (
+      <g>
+        <path d="M-86 -392 Q -90 -440 -60 -456 L 70 -456 Q 96 -440 92 -396 Q 60 -430 4 -432 Q -50 -430 -86 -392 Z" fill={pal.hair} stroke={INK} strokeWidth={5} />
+        <path d="M-104 -436 Q -60 -470 6 -500 Q 70 -470 112 -436 Q 60 -448 6 -446 Q -50 -448 -104 -436 Z" fill={pal.hat} stroke={INK} strokeWidth={SW} strokeLinejoin="round" />
+        <path d="M-60 -452 Q 6 -560 72 -452 Z" fill={pal.hat} stroke={INK} strokeWidth={SW} strokeLinejoin="round" />
+        <path d="M-96 -438 Q 6 -470 104 -438" fill="none" stroke="#c9a640" strokeWidth={5} />
+      </g>
+    );
+  }
+  if (style === "bonnet") {
+    return (
+      <g>
+        <path d="M-84 -380 Q -96 -470 8 -476 Q 92 -470 88 -410 Q 50 -440 -6 -436 Q -40 -416 -60 -360 Z" fill={pal.hair} stroke={INK} strokeWidth={SW} strokeLinejoin="round" />
+        <path d="M-96 -396 Q -100 -500 6 -506 Q 104 -500 96 -420 Q 60 -460 4 -458 Q -50 -452 -96 -396 Z" fill={pal.hat} stroke={INK} strokeWidth={SW} strokeLinejoin="round" />
+        <path d="M-90 -410 q 10 -12 20 0 q 10 -12 20 0 q 10 -12 20 0" fill="none" stroke={INK} strokeWidth={3} opacity={0.4} />
+      </g>
+    );
+  }
+  if (style === "hood") {
+    return (
+      <path d="M-104 -330 Q -116 -500 8 -504 Q 116 -496 100 -420 Q 92 -446 40 -456 Q -40 -456 -66 -390 L -60 -320 Z" fill={pal.hat} stroke={INK} strokeWidth={SW} strokeLinejoin="round" />
+    );
+  }
   // zombie: messy tufts
   return (
     <g fill={pal.hair} stroke={INK} strokeWidth={5} strokeLinejoin="round">
@@ -355,6 +383,12 @@ export const Figure: React.FC<FigureProps> = ({
           {!z && <ellipse cx={58} cy={-364} rx={12} ry={8} fill="#ff8f8f" opacity={0.45} />}
           <path d="M66 -386 Q 80 -378 66 -370" fill="none" stroke={INK} strokeWidth={5} strokeLinecap="round" />
           <Mouth m={pose.mouth ?? (z ? "zombie" : "smile")} skin={pal.skin} />
+          {pose.cloth && (
+            <g>
+              <path d="M-30 -382 Q 30 -392 92 -374 L 86 -326 Q 30 -306 -24 -330 Z" fill="#7fb8d8" stroke={INK} strokeWidth={5} strokeLinejoin="round" />
+              <path d="M-14 -366 Q 30 -372 80 -360 M-10 -348 Q 30 -350 76 -342" stroke="#4d86a8" strokeWidth={3} fill="none" />
+            </g>
+          )}
           {!z && <Brows b={pose.brows ?? "normal"} />}
           <HairTop style={style} pal={pal} />
         </g>
