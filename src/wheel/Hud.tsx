@@ -405,7 +405,7 @@ const Finale: React.FC<{ L: number }> = ({ L }) => {
     <>
       <Sticker text="24 ЧАСА ПРОШЛО" top={330} a={life(L, 0.1, 3.0)} size={40} bg="#2a2a35" color="#ffd23f" rot={-3} />
       <Headline text="ТЫ ВЫЖИЛ!" size={150} top={430} a={life(L, 0.35, 3.0)} color="#ffd23f" font="Rubik Wet Paint" shadow="#e0352f" />
-      <Sticker text="Спасли: высота · открытое место · чистая вода" top={640} a={life(L, 1.2, 3.0)} size={38} rot={2} />
+      <Sticker text="Спасли: высота · открытое место · чистая вода" top={790} a={life(L, 1.2, 3.0)} size={38} rot={2} />
       {memorial > 0 && (
         <>
           <div style={{ position: "absolute", inset: 0, background: "#0b0d18", opacity: 0.72 * memorial }} />
