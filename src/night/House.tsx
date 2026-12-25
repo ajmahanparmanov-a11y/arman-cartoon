@@ -183,7 +183,7 @@ export const Police: React.FC<{ t: number }> = ({ t }) => {
 };
 
 /* ------------------------------------------------------------------ house */
-const Plank: React.FC<{ x: number; y: number; w: number; r: number }> = ({ x, y, w, r }) => (
+export const Plank: React.FC<{ x: number; y: number; w: number; r: number }> = ({ x, y, w, r }) => (
   <g transform={`translate(${x} ${y}) rotate(${r})`}>
     <rect x={-w / 2} y={-22} width={w} height={44} rx={6} fill="#b07a44" stroke={INK} strokeWidth={5} />
     <circle cx={-w / 2 + 22} cy={0} r={5} fill={INK} />
@@ -191,7 +191,7 @@ const Plank: React.FC<{ x: number; y: number; w: number; r: number }> = ({ x, y,
   </g>
 );
 
-const Wallpaper: React.FC<{ x0: number; x1: number; col: string; pat: "stripe" | "dots" | "tile" }> = ({ x0, x1, col, pat }) => {
+export const Wallpaper: React.FC<{ x0: number; x1: number; col: string; pat: "stripe" | "dots" | "tile" }> = ({ x0, x1, col, pat }) => {
   const w = x1 - x0;
   const dark = mix(col, "#000000", 0.12);
   return (
@@ -217,7 +217,7 @@ const Wallpaper: React.FC<{ x0: number; x1: number; col: string; pat: "stripe" |
   );
 };
 
-const WallClock: React.FC<{ x: number; t: number; hhmm: string }> = ({ x, t, hhmm }) => {
+export const WallClock: React.FC<{ x: number; t: number; hhmm: string }> = ({ x, t, hhmm }) => {
   const [h, m] = hhmm.split(":").map(Number);
   const sec = (t * 6) % 60;
   return (
@@ -234,7 +234,7 @@ const WallClock: React.FC<{ x: number; t: number; hhmm: string }> = ({ x, t, hhm
   );
 };
 
-const Door: React.FC<{ x: number; open: number; side: 1 | -1; bolt: number; col: string }> = ({ x, open, side, bolt, col }) => {
+export const Door: React.FC<{ x: number; open: number; side: 1 | -1; bolt: number; col: string }> = ({ x, open, side, bolt, col }) => {
   // door hinged at wall line, opens towards the inside (side = direction of the room)
   const w = 190;
   const vis = w * Math.cos((open * Math.PI) / 2.2);
@@ -258,7 +258,7 @@ const Door: React.FC<{ x: number; open: number; side: 1 | -1; bolt: number; col:
   );
 };
 
-const Sofa: React.FC<{ x: number }> = ({ x }) => (
+export const Sofa: React.FC<{ x: number }> = ({ x }) => (
   <g transform={`translate(${x} 0)`}>
     <rect x={-210} y={-250} width={420} height={140} rx={40} fill="#4a6ab0" stroke={INK} strokeWidth={SW} />
     <rect x={-230} y={-140} width={460} height={110} rx={30} fill="#5a7ac8" stroke={INK} strokeWidth={SW} />
@@ -269,7 +269,7 @@ const Sofa: React.FC<{ x: number }> = ({ x }) => (
   </g>
 );
 
-const Table: React.FC<{ x: number; w?: number; col?: string }> = ({ x, w = 300, col = "#9a5a30" }) => (
+export const Table: React.FC<{ x: number; w?: number; col?: string }> = ({ x, w = 300, col = "#9a5a30" }) => (
   <g transform={`translate(${x} 0)`}>
     <rect x={-w / 2} y={-170} width={w} height={28} rx={8} fill={col} stroke={INK} strokeWidth={SW} />
     <rect x={-w / 2 + 20} y={-142} width={22} height={142} fill={mix(col, "#000000", 0.2)} stroke={INK} strokeWidth={4} />
@@ -502,7 +502,13 @@ export const HouseBack: React.FC<{ t: number; hhmm: string; winScare: React.Reac
 
 /** Interior darkness overlay with holes for light sources (world coordinates). */
 export type Light = { x: number; y: number; r: number; a?: number; cone?: { dir: number; len: number; spread: number } };
-export const Darkness: React.FC<{ d: number; lights: Light[]; tint?: string }> = ({ d, lights, tint = "#04061a" }) => {
+export const Darkness: React.FC<{ d: number; lights: Light[]; tint?: string; box?: { x0: number; x1: number; y0: number; y1: number }; id?: string }> = ({
+  d,
+  lights,
+  tint = "#04061a",
+  box = { x0: X_FRONT - 40, x1: X_BACK + 40, y0: -CEIL - 40, y1: CELLAR },
+  id = "dmask",
+}) => {
   if (d <= 0.01) return null;
   return (
     <g>
@@ -517,8 +523,8 @@ export const Darkness: React.FC<{ d: number; lights: Light[]; tint?: string }> =
           <stop offset="0.7" stopColor="#000" stopOpacity={0.85} />
           <stop offset="1" stopColor="#000" stopOpacity={0.3} />
         </linearGradient>
-        <mask id="dmask" maskUnits="userSpaceOnUse" x={X_FRONT - 60} y={-CEIL - 60} width={X_BACK - X_FRONT + 120} height={CEIL + CELLAR + 120}>
-          <rect x={X_FRONT - 60} y={-CEIL - 60} width={X_BACK - X_FRONT + 120} height={CEIL + CELLAR + 120} fill="#fff" />
+        <mask id={id} maskUnits="userSpaceOnUse" x={box.x0 - 20} y={box.y0 - 20} width={box.x1 - box.x0 + 40} height={box.y1 - box.y0 + 40}>
+          <rect x={box.x0 - 20} y={box.y0 - 20} width={box.x1 - box.x0 + 40} height={box.y1 - box.y0 + 40} fill="#fff" />
           {lights.map((l, i) =>
             l.cone ? (
               <g key={i} transform={`translate(${l.x} ${l.y}) rotate(${l.cone.dir})`} opacity={l.a ?? 1}>
@@ -531,15 +537,7 @@ export const Darkness: React.FC<{ d: number; lights: Light[]; tint?: string }> =
           )}
         </mask>
       </defs>
-      <rect
-        x={X_FRONT - 40}
-        y={-CEIL - 40}
-        width={X_BACK - X_FRONT + 80}
-        height={CEIL + CELLAR + 40}
-        fill={tint}
-        opacity={clamp(d)}
-        mask="url(#dmask)"
-      />
+      <rect x={box.x0} y={box.y0} width={box.x1 - box.x0} height={box.y1 - box.y0} fill={tint} opacity={clamp(d)} mask={`url(#${id})`} />
     </g>
   );
 };

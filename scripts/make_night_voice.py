@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
 """Voice-over for «Судная ночь»: offline RHVoice TTS + per-character sox processing.
 
-Reads src/night/script.json, writes public/audio/night/<id>.wav (48 kHz mono) and
-src/night/lines.json (start/end per line + a per-frame mouth envelope for lip flaps).
+Reads src/<set>/script.json (set = night | flat, first argument), writes public/audio/<set>/<id>.wav (48 kHz mono) and
+src/<set>/lines.json (start/end per line + a per-frame mouth envelope for lip flaps).
 Needs: apt install rhvoice rhvoice-russian sox
 """
 import json
 import os
 import subprocess
+import sys
 import tempfile
 
 import numpy as np
 import scipy.io.wavfile as wavfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCRIPT = json.load(open(os.path.join(ROOT, "src/night/script.json")))
-OUT_DIR = os.path.join(ROOT, "public/audio/night")
+SET = sys.argv[1] if len(sys.argv) > 1 else "night"  # night | flat
+SCRIPT = json.load(open(os.path.join(ROOT, f"src/{SET}/script.json")))
+OUT_DIR = os.path.join(ROOT, f"public/audio/{SET}")
 os.makedirs(OUT_DIR, exist_ok=True)
 FPS = SCRIPT["fps"]
 SR = 48000
@@ -28,6 +30,7 @@ VOICE = {
     "mikh": dict(r=98, t=86, sox=["pitch", "-60", "bass", "+3"]),
     "gosha": dict(r=124, t=112, sox=["pitch", "+60"]),
     "zina": dict(r=100, t=98, sox=["tremolo", "5.5", "12"]),
+    "valera": dict(r=112, t=96, sox=["pitch", "-40"]),
     "boss": dict(r=104, t=82, sox=["pitch", "-260", "overdrive", "4", "bass", "+4"]),
 }
 FX = {
@@ -92,7 +95,7 @@ def main():
         print(f"{sc['id']:9s} {sc['at']:6.1f}-{nxt:6.1f}  speech ends {last:6.2f}{flag}")
     for l in lines:
         print(f"  {l['id']:3s} {l['start']:6.2f}-{l['end']:6.2f} ({l['end'] - l['start']:.2f}s) {l['text']}")
-    json.dump(dict(lines=lines), open(os.path.join(ROOT, "src/night/lines.json"), "w"), ensure_ascii=False, indent=1)
+    json.dump(dict(lines=lines), open(os.path.join(ROOT, f"src/{SET}/lines.json"), "w"), ensure_ascii=False, indent=1)
 
 
 if __name__ == "__main__":

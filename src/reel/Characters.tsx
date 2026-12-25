@@ -42,7 +42,8 @@ export type Style =
   | "old"
   | "granny"
   | "thug"
-  | "boss";
+  | "boss"
+  | "tracksuit";
 
 type Palette = {
   skin: string;
@@ -66,6 +67,7 @@ const PAL: Record<Style, Palette> = {
   old: { skin: "#efc4a0", top: "#8a5a3a", pants: "#4a4a5a", shoes: "#2a2a35", hair: "#e8e6e0", hat: "#e8e6e0" },
   granny: { skin: "#f0c4a4", top: "#8a4aa8", pants: "#5a3a6a", shoes: "#3a2a30", hair: "#b8b0b8", hat: "#e0457a" },
   thug: { skin: "#c49070", top: "#2a2a34", pants: "#22222a", shoes: "#141418", hair: "#141418", hat: "#1e1e26" },
+  tracksuit: { skin: "#e8b898", top: "#2f5fd0", pants: "#24408f", shoes: "#f0f0f0", hair: "#3a2a1a", hat: "#3a2a1a" },
   boss: { skin: "#d8a07a", top: "#3a1a1a", pants: "#22222a", shoes: "#141418", hair: "#141418", hat: "#2a1212" },
 };
 
@@ -348,6 +350,14 @@ const HairTop: React.FC<{ style: Style; pal: Palette }> = ({ style, pal }) => {
       </g>
     );
   }
+  if (style === "tracksuit") {
+    return (
+      <g>
+        <path d="M-86 -392 Q -96 -480 6 -484 Q 90 -480 90 -420 Q 60 -448 10 -446 Q -40 -440 -66 -396 Z" fill={pal.hair} stroke={INK} strokeWidth={SW} strokeLinejoin="round" />
+        <path d="M14 -366 Q 46 -380 80 -364 Q 60 -356 46 -362 Q 32 -356 14 -366 Z" fill={pal.hair} stroke={INK} strokeWidth={3} />
+      </g>
+    );
+  }
   if (style === "thug" || style === "boss") {
     return (
       <g>
@@ -496,6 +506,9 @@ export const Figure: React.FC<FigureProps> = ({
                 <path d="M-30 -214 Q 20 -206 52 -214 L50 -186 Q 10 -178 -28 -186 Z" fill={mix(pal.top, "#000000", 0.12)} stroke={INK} strokeWidth={4} />
                 {pose.pack && <path d="M-40 -298 Q -30 -240 -44 -190" fill="none" stroke="#3e4a1c" strokeWidth={12} strokeLinecap="round" />}
               </g>
+            )}
+            {style === "tracksuit" && (
+              <path d="M-50 -292 L-46 -180 M-38 -294 L-34 -178" stroke="#ffffff" strokeWidth={6} />
             )}
             {pose.antenna && (
               <g>
