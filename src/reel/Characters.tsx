@@ -24,9 +24,25 @@ export type Pose = {
   squash?: number;
   eyesGlow?: number;
   cloth?: boolean; // wet cloth over mouth and nose
+  clothColor?: string; // bandana colour (defaults to wet blue cloth)
+  antenna?: boolean; // walkie-talkie peeking out of the front pocket
+  tied?: boolean; // duct tape around the torso
 };
 
-export type Style = "cap" | "ponytail" | "beanie" | "zombieA" | "zombieB" | "zombieC" | "tricorn" | "bonnet" | "hood";
+export type Style =
+  | "cap"
+  | "ponytail"
+  | "beanie"
+  | "zombieA"
+  | "zombieB"
+  | "zombieC"
+  | "tricorn"
+  | "bonnet"
+  | "hood"
+  | "old"
+  | "granny"
+  | "thug"
+  | "boss";
 
 type Palette = {
   skin: string;
@@ -47,6 +63,10 @@ const PAL: Record<Style, Palette> = {
   tricorn: { skin: "#f0c8a0", top: "#7a4a2a", pants: "#d8c8a0", shoes: "#2a2a35", hair: "#e8e4dc", hat: "#2a2a35" },
   bonnet: { skin: "#e8b48c", top: "#b8323c", pants: "#5a3a5a", shoes: "#3a2a20", hair: "#5a2f1c", hat: "#fbf6ea" },
   hood: { skin: "#c49070", top: "#3a3440", pants: "#2e2a30", shoes: "#1e1e22", hair: "#1e1e22", hat: "#2a2630" },
+  old: { skin: "#efc4a0", top: "#8a5a3a", pants: "#4a4a5a", shoes: "#2a2a35", hair: "#e8e6e0", hat: "#e8e6e0" },
+  granny: { skin: "#f0c4a4", top: "#8a4aa8", pants: "#5a3a6a", shoes: "#3a2a30", hair: "#b8b0b8", hat: "#e0457a" },
+  thug: { skin: "#c49070", top: "#2a2a34", pants: "#22222a", shoes: "#141418", hair: "#141418", hat: "#1e1e26" },
+  boss: { skin: "#d8a07a", top: "#3a1a1a", pants: "#22222a", shoes: "#141418", hair: "#141418", hat: "#2a1212" },
 };
 
 const isZ = (s: Style) => s.startsWith("zombie");
@@ -302,6 +322,40 @@ const HairTop: React.FC<{ style: Style; pal: Palette }> = ({ style, pal }) => {
       </g>
     );
   }
+  if (style === "old") {
+    return (
+      <g>
+        <path d="M-84 -376 Q -96 -440 -56 -452 Q -66 -420 -58 -392 Z" fill={pal.hair} stroke={INK} strokeWidth={5} strokeLinejoin="round" />
+        <path d="M-60 -462 Q 0 -486 60 -466" fill="none" stroke={INK} strokeWidth={3} opacity={0.35} />
+        <path d="M-30 -332 Q 30 -300 96 -340 Q 96 -290 40 -276 Q -10 -280 -30 -332 Z" fill={pal.hair} stroke={INK} strokeWidth={5} strokeLinejoin="round" />
+        <path d="M18 -366 Q 46 -378 76 -364" fill="none" stroke={pal.hair} strokeWidth={10} strokeLinecap="round" />
+        <circle cx={2} cy={-398} r={22} fill="none" stroke={INK} strokeWidth={5} />
+        <circle cx={48} cy={-398} r={20} fill="none" stroke={INK} strokeWidth={5} />
+        <path d="M24 -400 L26 -400 M-20 -402 L-70 -410" stroke={INK} strokeWidth={5} />
+      </g>
+    );
+  }
+  if (style === "granny") {
+    return (
+      <g>
+        <path d="M-96 -360 Q -110 -490 8 -496 Q 110 -490 98 -410 Q 70 -446 10 -448 Q -46 -446 -70 -396 L -70 -330 Q -84 -330 -96 -360 Z" fill={pal.hat} stroke={INK} strokeWidth={SW} strokeLinejoin="round" />
+        <circle cx={-40} cy={-460} r={7} fill="#fff" opacity={0.8} />
+        <circle cx={20} cy={-476} r={7} fill="#fff" opacity={0.8} />
+        <circle cx={66} cy={-450} r={6} fill="#fff" opacity={0.8} />
+        <circle cx={-76} cy={-410} r={6} fill="#fff" opacity={0.8} />
+        <path d="M-70 -334 l-18 34 l26 -8 z" fill={pal.hat} stroke={INK} strokeWidth={5} strokeLinejoin="round" />
+        <path d="M-60 -440 Q -20 -452 30 -444" fill="none" stroke={pal.hair} strokeWidth={10} strokeLinecap="round" />
+      </g>
+    );
+  }
+  if (style === "thug" || style === "boss") {
+    return (
+      <g>
+        <path d="M-108 -320 Q -122 -510 8 -512 Q 120 -504 104 -416 Q 96 -450 40 -460 Q -40 -460 -70 -390 L -64 -310 Z" fill={pal.hat} stroke={INK} strokeWidth={SW} strokeLinejoin="round" />
+        {style === "boss" && <path d="M-40 -500 l12 -30 l14 24 l14 -30 l12 30" fill="none" stroke="#ff3b3b" strokeWidth={6} strokeLinejoin="round" />}
+      </g>
+    );
+  }
   if (style === "hood") {
     return (
       <path d="M-104 -330 Q -116 -500 8 -504 Q 116 -496 100 -420 Q 92 -446 40 -456 Q -40 -456 -66 -390 L -60 -320 Z" fill={pal.hat} stroke={INK} strokeWidth={SW} strokeLinejoin="round" />
@@ -385,8 +439,8 @@ export const Figure: React.FC<FigureProps> = ({
           <Mouth m={pose.mouth ?? (z ? "zombie" : "smile")} skin={pal.skin} />
           {pose.cloth && (
             <g>
-              <path d="M-30 -382 Q 30 -392 92 -374 L 86 -326 Q 30 -306 -24 -330 Z" fill="#7fb8d8" stroke={INK} strokeWidth={5} strokeLinejoin="round" />
-              <path d="M-14 -366 Q 30 -372 80 -360 M-10 -348 Q 30 -350 76 -342" stroke="#4d86a8" strokeWidth={3} fill="none" />
+              <path d="M-30 -382 Q 30 -392 92 -374 L 86 -326 Q 30 -306 -24 -330 Z" fill={pose.clothColor ?? "#7fb8d8"} stroke={INK} strokeWidth={5} strokeLinejoin="round" />
+              <path d="M-14 -366 Q 30 -372 80 -360 M-10 -348 Q 30 -350 76 -342" stroke={mix(pose.clothColor ?? "#7fb8d8", "#000000", 0.3)} strokeWidth={3} fill="none" />
             </g>
           )}
           {!z && <Brows b={pose.brows ?? "normal"} />}
@@ -443,6 +497,13 @@ export const Figure: React.FC<FigureProps> = ({
                 {pose.pack && <path d="M-40 -298 Q -30 -240 -44 -190" fill="none" stroke="#3e4a1c" strokeWidth={12} strokeLinecap="round" />}
               </g>
             )}
+            {pose.antenna && (
+              <g>
+                <path d="M26 -232 L30 -300" stroke={INK} strokeWidth={7} strokeLinecap="round" />
+                <circle cx={30} cy={-302} r={7} fill="#ff3b3b" stroke={INK} strokeWidth={3} />
+                <rect x={4} y={-246} width={50} height={40} rx={8} fill={mix(pal.top, "#ffffff", 0.25)} stroke={INK} strokeWidth={4} />
+              </g>
+            )}
             {head}
           </g>
           {/* front leg */}
@@ -450,6 +511,12 @@ export const Figure: React.FC<FigureProps> = ({
           <g transform={`rotate(${lean} 0 -165)`}>
             {/* belt line covering hips */}
             <path d="M-50 -180 Q 0 -168 52 -180 L 50 -150 Q 0 -140 -48 -150 Z" fill={pal.pants} stroke={INK} strokeWidth={SW} strokeLinejoin="round" />
+            {pose.tied && (
+              <g>
+                <path d="M-64 -262 Q 0 -246 66 -262 L 66 -238 Q 0 -222 -64 -238 Z" fill="#c8c8d0" stroke={INK} strokeWidth={4} />
+                <path d="M-64 -214 Q 0 -198 66 -214 L 66 -190 Q 0 -174 -64 -190 Z" fill="#c8c8d0" stroke={INK} strokeWidth={4} />
+              </g>
+            )}
             {/* front arm */}
             <Limb
               x={18}
